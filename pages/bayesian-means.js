@@ -290,6 +290,7 @@ $("run-button").addEventListener("click", () => {
   }
 
   resetResults();   // 前回の結果は、実行を始めるときに消す
+  ToolCommon.setResultsVisible(false);   // 失敗したときに空の結果欄が残らないよう、完了するまで隠す
   execute({
     input,
     runningText: `${groupCount}群でベイズ推定の実行中... MCMCサンプリングが終わるまで待ってにゃん`,

@@ -1195,6 +1195,12 @@ html.right-open .layout-3col .side-backdrop {
   display: none !important;
 }
 
+/* 結果が出るまで（body.results-pending。ToolCommon.setStatus が付け外しする）は、結果欄・目次・目次ボタンを出さない（フッターは常に表示）。
+   目次はドロワー（position: fixed）なので、隠しても本文のレイアウトは動かない */
+.tool-page.results-pending :is(#results, #page-toc, #btn-right) {
+  display: none !important;
+}
+
 /* 本文内(#content)のボタン共通 */
 :where(.tool-page #content) button {
   cursor: pointer;
@@ -1637,9 +1643,17 @@ html.right-open .layout-3col .side-backdrop {
   }
 }
 
-/* 各群の入力欄の × ボタン（入力があるときだけ表示） */
+/* 各群の入力欄の × ボタン（入力があるときだけ表示）。
+   ラベルの位置が変わらないよう、帯の右端に重ねて配置する */
+:where(.tool-means) .input-group-header {
+  position: relative;
+}
+
 :where(.tool-means) .input-clear-button {
-  flex: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
   min-height: 0;
   width: 2rem;
   margin: 0.25rem;

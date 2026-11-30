@@ -20,6 +20,7 @@
 // 【HTML側の前提】 id は下記（どのページも同じ）。
 //   #initial-message / #running-message(+#running-message-text) / #completion-message / #error-message(+#error-message-text)
 //   #run-button / #sample-button / #clear-button / #confirmation-table（tbody に5行）
+//   <body> には最初に class="results-pending" を付ける（結果が出るまで #results / #page-toc / #btn-right を隠す。setStatus が外す）
 //   props型: #denoms / #numers    means型: #group-inputs（中に .sample-buttons）、確認表の各 tr に data-group="A〜E"
 //   結果タブ（使うページだけ）: .result-tabs[role=tablist] の中に、タブ用の button[role=tab]（aria-controls=パネルのid）。
 //     パネルは [role=tabpanel]。最初に隠しておくパネルには hidden を付ける（最初に開くタブは aria-selected="true"）。
@@ -105,12 +106,26 @@ const ToolCommon = (() => {
   // ===================================================================
 
   /**
+   * 結果欄・目次・フッターの表示を切り替える（実体は body.results-pending。CSS は page-common.css）。
+   * 見出しの表示が変わるので、目次の現在地の更新を促す（page-layout.js が受け取るイベント）
+   */
+  function setResultsVisible(visible) {
+    const body = document.body;
+    if (body.classList.contains('results-pending') !== visible) return;
+    body.classList.toggle('results-pending', !visible);
+    if (!visible) document.documentElement.classList.remove('right-open');   // 隠れる目次ドロワーが開いたまま残らないように
+    document.dispatchEvent(new CustomEvent('l3-content-change'));
+  }
+
+  /**
    * 状態メッセージの表示を1つに切り替える
    * @param {'initial'|'running'|'completed'|'error'} state
    * @param {string} [text]  running / error のときの文言
    * @param {{inputError?: boolean}} [opts]  inputError: true なら、入力を直したときに自動で消える（入力由来のエラー扱い）
    */
   function setStatus(state, text = '', opts = {}) {
+    if (state === 'completed') setResultsVisible(true);
+    else if (state === 'initial') setResultsVisible(false);
     $('initial-message').hidden = state !== 'initial';
     $('running-message').hidden = state !== 'running';
     $('completion-message').hidden = state !== 'completed';
@@ -302,13 +317,15 @@ const ToolCommon = (() => {
       refresh();
     });
 
-    // Clear：入力・結果・状態メッセージをすべて初期状態に戻す
+    // Clear：入力・結果・状態メッセージをすべて初期状態に戻す。結果が出ていたときだけ、リセットが伝わるよう先頭へ戻す
     $('clear-button').addEventListener('click', () => {
       dArea.value = '';
       nArea.value = '';
+      const hadResults = !document.body.classList.contains('results-pending');
       onClear();
       setStatus('initial');
       refresh();
+      if (hadResults) window.scrollTo({ top: 0, left: 0 });
     });
 
     refresh();
@@ -448,15 +465,17 @@ const ToolCommon = (() => {
       refresh();
     });
 
-    // Clear：入力・結果・状態メッセージをすべて初期状態に戻す
+    // Clear：入力・結果・状態メッセージをすべて初期状態に戻す。結果が出ていたときだけ、リセットが伝わるよう先頭へ戻す
     $('clear-button').addEventListener('click', () => {
       groups.forEach((name) => {
         areaOf(name).value = '';
         updateClearButton(name);
       });
+      const hadResults = !document.body.classList.contains('results-pending');
       onClear();
       setStatus('initial');
       refresh();
+      if (hadResults) window.scrollTo({ top: 0, left: 0 });
     });
 
     refresh();
@@ -626,7 +645,7 @@ const ToolCommon = (() => {
   return {
     UserError, Cancelled,
     configurePyodide, getPyodide, preloadPyodide, callPython, nextPaint,
-    setStatus, showInputError, clearInputError, execute, clearElements,
+    setStatus, setResultsVisible, showInputError, clearInputError, execute, clearElements,
     parseNumbers,
     createPropsInput, createMeansInput,
     showTooltip, moveTooltip, hideTooltip, attachPairChartTooltips,
