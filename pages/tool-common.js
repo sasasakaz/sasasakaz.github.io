@@ -9,6 +9,7 @@
 //   4. 入力欄: props型（分母・分子の2欄）と means型（群ごとの入力欄）、確認表の更新、サンプル / Clear
 //   5. グラフのツールチップ（showTooltip / hideTooltip / attachPairChartTooltips）
 //   6. 結果タブ（createResultTabs: 結果欄をタブで切り替える。目次・URLの #〜 からも該当タブを開く）
+//   7. グラフ・表の出力ボタン（画像のコピー / PNG保存 / 表のコピー / CSV保存。ページ読み込み時に自動で付く）
 //
 // 【使い方】 各ページのJSは、先頭で configurePyodide() を呼び、createPropsInput() か createMeansInput() で
 //         入力欄をつくり、実行ボタンの処理で execute() に「結果を取って画面に入れる処理」を渡す。
@@ -642,6 +643,237 @@ const ToolCommon = (() => {
     };
   }
 
+  // ===================================================================
+  // 7. グラフ・表の出力ボタン（見た目は page-common.css の .export-bar / .export-button）
+  //    グラフ（.chart-box / img.plot）: 画像をコピー・PNGで保存    表（.table-wrap）: 表をコピー・CSVで保存
+  //    ページ読み込み時に自動で付く。ボタンは対象の直前に置くので、対象の中身を innerHTML などで差し替えても消えない。
+  //    ボタンは、対象にグラフ・表が入っている間だけ表示する（MutationObserver で追う）。
+  //    動的に作る要素（bayesian-props の差の分布など）には addExportBar を直接呼ぶ。
+  // ===================================================================
+
+  const EXPORT_PNG_SCALE = 2;
+  const CHART_SVG = 'svg:not(.export-icon)';   // ボタンのアイコンのSVGは除く（inside: true のとき、グラフと同じ要素の中に入る）
+
+  const EXPORT_ICONS = {
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    save: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
+    done: '<path d="m5 12 5 5 9-10"/>',
+    error: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 17h.01"/>',
+  };
+
+  const exportIcon = (name) =>
+    '<svg class="export-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+    `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EXPORT_ICONS[name]}</svg>`;
+
+  const canCopyImage = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  const canCopyText = () => !!(navigator.clipboard && navigator.clipboard.writeText);
+
+  /** 保存ファイル名: {ページ名}_{対象のid}_{YYYYMMDD}.{拡張子} */
+  function exportFileName(name, ext) {
+    const page = location.pathname.split('/').pop().replace(/\.html?$/, '') || 'tool';
+    const d = new Date();
+    const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    return `${page}_${name}_${date}.${ext}`;
+  }
+
+  function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  /** グラフ（<img> のPNG、または中のSVG）をPNGのBlobにする。SVGは viewBox の大きさの EXPORT_PNG_SCALE 倍で、白背景に描く */
+  async function chartToPngBlob(target) {
+    if (target.matches('img')) {
+      const blob = await (await fetch(target.src)).blob();
+      return new Blob([blob], { type: 'image/png' });
+    }
+    const svg = target.querySelector(CHART_SVG);
+    if (!svg) throw new Error('グラフがありません');
+    const box = svg.viewBox.baseVal;
+    const width = box && box.width ? box.width : svg.getBoundingClientRect().width;
+    const height = box && box.height ? box.height : svg.getBoundingClientRect().height;
+
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', width);
+    clone.setAttribute('height', height);
+    const url = URL.createObjectURL(
+      new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' }));
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(width * EXPORT_PNG_SCALE);
+      canvas.height = Math.round(height * EXPORT_PNG_SCALE);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve, reject) =>
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNGへの変換に失敗しました'))), 'image/png'));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  /** 表の中身（画面に表示されているとおりの文字列）を行×列の配列にする。colspan は空セルで埋める */
+  function tableToRows(table) {
+    return Array.from(table.rows).map((tr) => {
+      const row = [];
+      Array.from(tr.cells).forEach((cell) => {
+        row.push(cell.textContent.replace(/\s+/g, ' ').trim());
+        for (let i = 1; i < cell.colSpan; i++) row.push('');
+      });
+      return row;
+    });
+  }
+
+  const toTsv = (rows) => rows.map((r) => r.join('\t')).join('\n');
+
+  /** Excelで開いて日本語が文字化けしないよう、先頭にBOMを付ける */
+  function toCsv(rows) {
+    const cell = (s) => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  /** 貼り付け先（Excel・Word など）で罫線付きの表になるよう、class などを除いた <table> のHTMLにする */
+  function tableToHtml(table) {
+    const clone = table.cloneNode(true);
+    [clone, ...clone.querySelectorAll('*')].forEach((el) => {
+      ['class', 'id', 'style', 'scope'].forEach((attr) => el.removeAttribute(attr));
+    });
+    clone.setAttribute('border', '1');
+    return clone.outerHTML;
+  }
+
+  async function copyTable(table) {
+    const rows = tableToRows(table);
+    if (!window.ClipboardItem || !navigator.clipboard.write) {
+      await navigator.clipboard.writeText(toTsv(rows));
+      return;
+    }
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([tableToHtml(table)], { type: 'text/html' }),
+      'text/plain': new Blob([toTsv(rows)], { type: 'text/plain' }),
+    })]);
+  }
+
+  function hasExportContent(target, kind) {
+    if (kind === 'table') return !!target.querySelector('tr');
+    return target.matches('img') ? target.hasAttribute('src') : !!target.querySelector(CHART_SVG);
+  }
+
+  /**
+   * グラフ・表の出力ボタンを付ける
+   * @param {HTMLElement} target  グラフ（SVGを入れた要素 / <img>）または表を入れた要素
+   * @param {'chart'|'table'} kind
+   * @param {string} name  保存ファイル名に入れる名前
+   * @param {{inside?: boolean}} [opts]  inside: true なら、対象の右上に重ねる小さなボタンにする（グリッドの中など、直前に置けないとき・小さいグラフ用）。
+   *                                    false のときは対象の直前に置き、幅を対象（表は中の <table>）に合わせて右寄せにする
+   */
+  function addExportBar(target, kind, name, { inside = false } = {}) {
+    const isChart = kind === 'chart';
+    const bar = document.createElement('div');
+    bar.className = 'export-bar';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', isChart ? 'グラフの出力' : '表の出力');
+    const status = document.createElement('span');
+    status.className = 'export-status';
+    status.setAttribute('role', 'status');
+
+    const actions = [];
+    if (isChart ? canCopyImage() : canCopyText()) {
+      actions.push({
+        icon: 'copy', label: isChart ? '画像をコピー' : '表をコピー',
+        done: 'コピーしました', fail: 'コピーに失敗しました',
+        run: isChart
+          ? () => navigator.clipboard.write([new ClipboardItem({ 'image/png': chartToPngBlob(target) })])
+          : () => copyTable(target.querySelector('table')),
+      });
+    }
+    actions.push({
+      icon: 'save', label: isChart ? 'PNGで保存' : 'CSVで保存',
+      done: '保存しました', fail: '保存に失敗しました',
+      run: isChart
+        ? async () => downloadBlob(await chartToPngBlob(target), exportFileName(name, 'png'))
+        : async () => downloadBlob(
+          new Blob([toCsv(tableToRows(target.querySelector('table')))], { type: 'text/csv;charset=utf-8' }),
+          exportFileName(name, 'csv')),
+    });
+
+    actions.forEach((action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'export-button';
+      const reset = () => {
+        button.classList.remove('is-done', 'is-error');
+        button.innerHTML = exportIcon(action.icon);
+        button.title = action.label;
+        button.setAttribute('aria-label', action.label);
+      };
+      reset();
+      let timer;
+      const flash = (ok, message) => {
+        clearTimeout(timer);
+        button.classList.toggle('is-done', ok);
+        button.classList.toggle('is-error', !ok);
+        button.innerHTML = exportIcon(ok ? 'done' : 'error');
+        button.title = message;
+        status.textContent = message;
+        timer = setTimeout(() => { reset(); status.textContent = ''; }, ok ? 1500 : 3000);
+      };
+      button.addEventListener('click', async () => {
+        try {
+          await action.run();
+          flash(true, action.done);
+        } catch (err) {
+          console.error(err);
+          flash(false, action.fail);
+        }
+      });
+      bar.appendChild(button);
+    });
+    bar.appendChild(status);
+
+    if (inside) {
+      bar.classList.add('export-bar--inside');
+      target.classList.add('export-host');
+      target.prepend(bar);
+    } else {
+      target.before(bar);
+    }
+    const sync = () => {
+      bar.hidden = !hasExportContent(target, kind);
+      if (inside || bar.hidden) return;
+      const content = kind === 'table' ? target.querySelector('table') : target;
+      bar.style.width = `${Math.min(content.offsetWidth, target.clientWidth)}px`;
+    };
+    new MutationObserver(sync).observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    if (!inside) new ResizeObserver(sync).observe(target);
+    sync();
+  }
+
+  /** ページ内のグラフ・表（.chart-box / img.plot / .table-wrap）に出力ボタンを付ける */
+  function initExportBars() {
+    document.querySelectorAll('.chart-box, img.plot').forEach((el) => {
+      addExportBar(el, 'chart', el.id || 'chart');
+    });
+    document.querySelectorAll('.table-wrap').forEach((el) => {
+      const table = el.querySelector('table[id]');
+      addExportBar(el, 'table', el.id || (table && table.id) || 'table');
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExportBars);
+  else initExportBars();
+
   return {
     UserError, Cancelled,
     configurePyodide, getPyodide, preloadPyodide, callPython, nextPaint,
@@ -650,5 +882,6 @@ const ToolCommon = (() => {
     createPropsInput, createMeansInput,
     showTooltip, moveTooltip, hideTooltip, attachPairChartTooltips,
     createResultTabs,
+    addExportBar,
   };
 })();

@@ -129,8 +129,11 @@ function renderResults(result) {
 
   document.getElementById('diff-hdi').innerHTML = result.forest;
   document.getElementById('diff-table-container').innerHTML = result.diff_table;
-  document.getElementById('diff-chart').innerHTML =
-    result.diffs.map(svg => `<div class="diff-plot">${svg}</div>`).join('');
+  const diffChart = document.getElementById('diff-chart');
+  diffChart.innerHTML = result.diffs.map(svg => `<div class="diff-plot">${svg}</div>`).join('');
+  diffChart.querySelectorAll('.diff-plot').forEach((plot, i) => {
+    ToolCommon.addExportBar(plot, 'chart', `diff-chart-${i + 1}`, { inside: true });
+  });
 }
 
 /**

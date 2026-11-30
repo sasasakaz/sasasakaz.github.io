@@ -1536,6 +1536,83 @@ html.right-open .layout-3col .side-backdrop {
   background-color: #f1f1f1;
 }
 
+/* グラフ・表の出力ボタン（tool-common.js の addExportBar。アイコンのみ）。対象の直前に置き、幅は JS が対象に合わせるので右寄せにする */
+:where(.tool-page) .export-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin: 0.5rem 0 0;
+}
+
+/* 小さいグラフ用（bayesian-props の差の分布など）: グラフの右上に重ねる小さなボタン */
+:where(.tool-page) .export-host {
+  position: relative;
+}
+
+:where(.tool-page) .export-bar--inside {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  margin: 0;
+}
+
+:where(.tool-page) .export-bar--inside .export-button {
+  width: 1.75rem;
+  min-height: 1.75rem;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+:where(.tool-page) .export-bar--inside .export-icon {
+  width: 14px;
+  height: 14px;
+}
+
+:where(.tool-page) .export-bar+:is(.chart-box, .table-wrap, .plot) {
+  margin-top: 0.25rem;
+}
+
+/* #content 内の button 共通指定（min-height: 3rem など）より後ろに書いて上書きする */
+:where(.tool-page) .export-button {
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: 0.375rem;
+  background: #fff;
+  color: var(--c-text-sub);
+}
+
+:where(.tool-page) .export-button:hover {
+  background: var(--c-brand2-1);
+  color: var(--c-brand-dark);
+}
+
+:where(.tool-page) .export-button:focus-visible {
+  outline: 2px solid var(--c-brand-light);
+  outline-offset: 1px;
+}
+
+:where(.tool-page) .export-button.is-done {
+  color: #2e7d32;
+  border-color: #2e7d32;
+}
+
+:where(.tool-page) .export-button.is-error {
+  color: #c62828;
+  border-color: #c62828;
+}
+
+/* 結果の通知（スクリーンリーダー用。画面には出さない） */
+:where(.tool-page) .export-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 
 /* ---------- 結果タブ（tool-common.js の createResultTabs） ---------- */
 
