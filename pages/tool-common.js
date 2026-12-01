@@ -386,8 +386,12 @@ const ToolCommon = (() => {
         refresh();
         textarea.focus();
       });
-      header.append(label, clearButton);
-      group.append(header, textarea);
+      header.append(label);
+      // × ボタンは、ラベルではなくデータ欄（textarea）の右上に重ねる（ラベルを消すボタンに見えないように）
+      const textareaWrap = document.createElement('div');
+      textareaWrap.className = 'input-textarea-wrap';
+      textareaWrap.append(textarea, clearButton);
+      group.append(header, textareaWrap);
       container.appendChild(group);
     });
     container.appendChild(sampleButtons);   // サンプル/Clear ボタンを、群の入力欄の後ろ（グリッドの最後）に移す

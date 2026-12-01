@@ -65,11 +65,15 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://sasasakaz.github.io/pages/color-comparison.html</loc>
+    <loc>https://sasasakaz.github.io/pages/data-look.html</loc>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://sasasakaz.github.io/pages/list-formatter.html</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sasasakaz.github.io/pages/color-comparison.html</loc>
     <priority>0.8</priority>
   </url>
   <url>

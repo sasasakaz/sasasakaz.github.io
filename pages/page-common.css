@@ -1721,19 +1721,26 @@ html.right-open .layout-3col .side-backdrop {
 }
 
 /* 各群の入力欄の × ボタン（入力があるときだけ表示）。
-   ラベルの位置が変わらないよう、帯の右端に重ねて配置する */
-:where(.tool-means) .input-group-header {
+   データ欄（textarea）の右上に重ねる。ラベルの帯の中に置くと、ラベルを消すボタンに見えてしまうため。
+   スクロールバーの上矢印をふさがないよう、右端から少し内側（0.9rem）に置く。
+   枠（.input-textarea-wrap）は JS（tool-common.js の createMeansInput）が textarea と × ボタンを包んで作る */
+:where(.tool-page) .input-textarea-wrap {
   position: relative;
+}
+
+:where(.tool-page) .input-textarea-wrap>textarea {
+  display: block;
+  padding-right: 2.5rem;
 }
 
 :where(.tool-means) .input-clear-button {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 0.25rem;
+  right: 0.9rem;
   min-height: 0;
-  width: 2rem;
-  margin: 0.25rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0.25rem;
