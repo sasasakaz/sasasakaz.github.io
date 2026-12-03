@@ -1317,14 +1317,18 @@ html.right-open .layout-3col .side-backdrop {
   background: var(--c-brand2-1);
 }
 
-/* サンプルデータ: 青の塗りボタン（clear all は .btn-secondary のまま） */
-:where(.tool-page) #sample-button {
+/* サンプルデータ: 青の塗りボタン（clear all は .btn-secondary のまま）。data-look の Sample ボタン2つも同じ */
+:where(.tool-page) #sample-button,
+:where(.tool-page) #sample-indep-button,
+:where(.tool-page) #sample-xy-button {
   background: var(--c-brand-light);
   border-color: var(--c-brand-light);
   color: #fff;
 }
 
-:where(.tool-page) #sample-button:hover {
+:where(.tool-page) #sample-button:hover,
+:where(.tool-page) #sample-indep-button:hover,
+:where(.tool-page) #sample-xy-button:hover {
   background: color-mix(in srgb, var(--c-brand-light) 85%, white);
   border-color: color-mix(in srgb, var(--c-brand-light) 85%, white);
 }

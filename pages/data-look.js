@@ -6,16 +6,23 @@
 //  - 入力は x と y の2欄（#data-x / #data-y）と、それぞれのラベル欄（#label-x / #label-y。初期値は x / y で、書き換えなくても実行できる）。classical-means と同じ入力形式。
 //    ボタンは Sample（独立2群 / x→y）・x と y の入れ替え・Reset All の4つ。
 //  - グラフのパネルが2つ（a / b）。パネルごとに「視点（独立2群 / x→y）→ グラフ → Run」を持ち、独立して実行する。
+//    独立2群は、片方（y など）が空欄でも1群だけで実行できる。x→y は x と y が同じ件数のペアで必要。
 //      視点を切り替える -> グラフのラジオの中身が入れ替わり、描いていたグラフは消える（Run で描き直す）
-//      Run              -> 入力を確認して、その時点のデータをパネルに保存（snap）して描く。details の要約も更新する
-//      Run のあとにグラフのラジオを変える -> 保存したデータで、再計算せず描き直すだけ（入力欄を直していても反映しない）
+//      Run              -> 入力を確認して描く。グラフの下の要約統計量・相関と回帰も更新する（グラフが描けないときも更新する）
+//      Run のあとにグラフのラジオを変える -> そのときの入力欄のデータで描き直す（Run と同じ入力チェックをする。要約統計量・相関と回帰は更新しない）
+//    データは描くたびに入力欄から読み直す。パネルにデータを保存しておくことはしない（入力欄を直したあとに、古いデータで描かないため）。
 //  - 計算と描画は data-look-py.js の Python（draw_chart / summarize / fit_distributions）がPyodide上で行い、
 //    SVG・表（HTML）を JSON で返す。ここで下記idの要素に入れる。
 //      #chart-a / #chart-b                 パネルのグラフ
-//      #summary-table / #corr-table        要約統計量、相関と回帰（x と y の件数が同じときだけ）。「データ更新」ボタン（#summary-update）か、グラフの Run で更新する
+//      #summary-table / #corr-table        要約統計量、相関と回帰（x と y の件数が同じときだけ）。グラフの下に置く。グラフの Run で更新する（説明は #table-help の details）
 //      #fit-table-x / #fit-table-y         分布の当てはめ（details の中。専用の Run で別に実行。重い計算）
 //  - これらのidは data-look.html と page-common.css に対応する。id を変えるときは html / css / このファイル（と py.js の戻り値）を同時に直す。
-//  - 状態メッセージは、共通の #running-message などではなく、パネルごと・要約ごと・当てはめごとに持つ（#status-a / #status-b / #summary-status / #fit-status）。
+//  - 古い結果の表示: 結果を作った時点の入力（x / y の欄の文字とラベル。resultKey）を覚えておき、いまの入力と食い違った結果は薄く表示する（.is-stale）。
+//    入力を元に戻せば、また濃くなる。結果は2つのまとまりに分け、説明の文もまとまりごとに出す。
+//      graph: グラフ A / グラフ B / 要約統計量・相関と回帰（グラフの Run で更新される）-> 上部の #stale-notice
+//      fit  : 分布の当てはめ（専用の Run で更新する。details の中）               -> #fit-stale-notice と、details の見出しの目印 #fit-stale-badge
+//    説明の文は短く、2か所とも同じ文（STALE_TEXT）。RESULT_BLOCKS が、結果ごとの名前・まとまり・薄くする要素の id・入力のどの欄に依存するか。
+//  - 状態メッセージは、共通の #running-message などではなく、パネルごと・当てはめごとに持つ（#status-a / #status-b / #fit-status）。
 //    入力の不備だけは、共通の #error-message（ToolCommon.showInputError / clearInputError）に出す。
 // =====================================================================
 const MAX_VALUES = 10000;   // 1欄あたりの件数の上限（classical-means と同じ）
@@ -31,6 +38,9 @@ const CHARTS = {
   ],
   xy: [['scatter', '散布図'], ['regress', '散布図 + 回帰'], ['resid', '残差プロット']],
 };
+
+// 視点ごとの、グラフの初期値（ここにないものは、CHARTS の先頭）。B の独立2群は KDE + rug（データを入れて Run するだけで、分布が見えるように）、x→y は散布図 + 回帰
+const DEFAULT_CHART = { b: { indep: 'kde', xy: 'regress' } };
 
 // サンプル（independent: 独立2群 / xy: 相関のあるペア）。data_look.ipynb の設定（平均460・SD70・n=140 と 平均480・SD95・n=120）
 const SAMPLES = {
@@ -56,8 +66,18 @@ const labelOf = (key) => $(`label-${key}`).value.trim() || DEFAULT_LABELS[key];
 const quote = (token) => `「${token.length > 12 ? `${token.slice(0, 12)}…` : token}」`;
 
 let busy = false;
-let lastSummaryKey = null;   // 要約・相関の表を最後に作ったときの入力（readInput の key）。まだ作っていなければ null
-const snap = { a: null, b: null };   // Run した時点のデータ {view, xs, ys, lx, ly}。グラフのラジオを変えたときの再描画に使う
+let fitParts = ['x', 'y'];   // 分布の当てはめを最後に実行したときの対象（x / y / 両方）。古いかの判定に使う
+
+// 結果ごとの名前・まとまり（graph / fit）・薄くする要素の id・入力のどの欄（x / y）に依存するか。作った結果がなければ薄くしない
+const RESULT_BLOCKS = {
+  a: { group: 'graph', label: 'グラフ A', ids: ['chart-a'], parts: () => ['x', 'y'] },
+  b: { group: 'graph', label: 'グラフ B', ids: ['chart-b'], parts: () => ['x', 'y'] },
+  summary: { group: 'graph', label: '要約統計量・相関と回帰', ids: ['summary-table', 'corr-note', 'corr-table'], parts: () => ['x', 'y'] },
+  fit: { group: 'fit', label: '分布の当てはめ', ids: ['fit-heading-x', 'fit-table-x', 'fit-skipped-x', 'fit-heading-y', 'fit-table-y', 'fit-skipped-y'], parts: () => fitParts },
+};
+// 結果を作ったときの入力（snapshot）。まだ結果がなければ null
+const resultKey = { a: null, b: null, summary: null, fit: null };
+const ran = { a: false, b: false };   // そのパネルで、いまの視点のまま Run を押したか。押していれば、グラフのラジオを変えたときに描き直す
 
 // ---------------------------------------------------------------------
 // 入力欄
@@ -76,9 +96,38 @@ function readInput() {
     }
     values[key] = vs;
   }
-  // key: 入力欄とラベルの文字そのもの。要約（#summary-table）を作った時点から入力が変わったかの判定に使う
-  const key = [$('data-x').value, $('data-y').value, labelOf('x'), labelOf('y')].join('\u0000');
-  return { xs: values.x, ys: values.y, lx: labelOf('x'), ly: labelOf('y'), key };
+  // key: 結果を作った時点から入力が変わったかの判定に使う（updateStale）
+  return { xs: values.x, ys: values.y, lx: labelOf('x'), ly: labelOf('y'), key: snapshot() };
+}
+
+/** いまの入力（x と y の欄の文字とラベル）。結果を作った時点の分を覚えておき、あとで isChanged で見比べる */
+function snapshot() {
+  const snap = {};
+  for (const k of ['x', 'y']) snap[k] = { text: $(`data-${k}`).value, label: labelOf(k) };
+  return snap;
+}
+
+/** 結果を作った時点（snap）から、parts の欄の文字かラベルが変わったか */
+function isChanged(snap, parts) {
+  return parts.some((k) => snap[k].text !== $(`data-${k}`).value || snap[k].label !== labelOf(k));
+}
+
+const STALE_TEXT = '入力データが変更されました。薄い表示箇所は「変更前」のデータです。🚀 で更新できます。';
+
+/** 入力を変えたあとも残っている古い結果を薄くして、説明の文をまとまりごとに出す（入力を元に戻せば、また濃くなる） */
+function updateStale() {
+  const stale = { graph: false, fit: false };
+  for (const block of Object.values(RESULT_BLOCKS)) {
+    const name = Object.keys(RESULT_BLOCKS).find((n) => RESULT_BLOCKS[n] === block);
+    const isStale = resultKey[name] !== null && isChanged(resultKey[name], block.parts());
+    for (const id of block.ids) $(id).classList.toggle('is-stale', isStale);
+    if (isStale) stale[block.group] = true;
+  }
+  $('stale-notice').hidden = !stale.graph;
+  $('stale-notice-text').textContent = stale.graph ? STALE_TEXT : '';
+  $('fit-stale-notice').hidden = !stale.fit;
+  $('fit-stale-badge').hidden = !stale.fit;
+  $('fit-stale-notice-text').textContent = stale.fit ? STALE_TEXT : '';
 }
 
 function describe(values) {
@@ -109,10 +158,8 @@ function refresh() {
   const empty = !data.error && data.xs.length === 0 && data.ys.length === 0;
   for (const p of PANELS) $(`run-${p}`).disabled = busy || Boolean(data.error) || empty;
   $('fit-run').disabled = busy || Boolean(data.error) || empty;
-  $('summary-update').disabled = busy || Boolean(data.error) || empty;
-  // 表を作ったあとに入力が変わったら知らせる（表は更新するまで古いまま）
-  $('summary-stale').hidden = lastSummaryKey === null || (!data.error && data.key === lastSummaryKey);
   if (data.error) ToolCommon.showInputError(data.error); else ToolCommon.clearInputError();
+  updateStale();
 }
 
 // ---------------------------------------------------------------------
@@ -121,17 +168,18 @@ function refresh() {
 const viewOf = (p) => document.querySelector(`input[name="view-${p}"]:checked`).value;
 const chartOf = (p) => document.querySelector(`input[name="chart-${p}"]:checked`).value;
 
-/** 視点に合わせて、グラフのラジオを作り直す（先頭を選ぶ） */
+/** 視点に合わせて、グラフのラジオを作り直す（初期値を選ぶ。DEFAULT_CHART） */
 function buildChartOptions(p) {
   const box = $(`chart-options-${p}`);
   box.replaceChildren();
-  CHARTS[viewOf(p)].forEach(([value, text], i) => {
+  const initial = DEFAULT_CHART[p]?.[viewOf(p)] ?? CHARTS[viewOf(p)][0][0];
+  CHARTS[viewOf(p)].forEach(([value, text]) => {
     const label = document.createElement('label');
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = `chart-${p}`;
     radio.value = value;
-    radio.checked = i === 0;
+    radio.checked = value === initial;
     radio.addEventListener('change', () => redraw(p));
     label.append(radio, ` ${text}`);
     box.appendChild(label);
@@ -158,17 +206,18 @@ function setBoxStatus(boxId, state, text = '') {
 
 const setPanelStatus = (p, state, text) => setBoxStatus(`status-${p}`, state, text);
 const setFitStatus = (state, text) => setBoxStatus('fit-status', state, text);
-const setSummaryStatus = (state, text) => setBoxStatus('summary-status', state, text);
 
 function clearChart(p) {
   $(`chart-${p}`).replaceChildren();
+  resultKey[p] = null;
+  updateStale();
   // $(`hint-${p}`).hidden = false;
 }
 
 /** 視点を切り替えたとき: グラフのラジオを入れ替えて、描いていたグラフを消す（Run で描き直す） */
 function onViewChange(p) {
   buildChartOptions(p);
-  snap[p] = null;
+  ran[p] = false;
   clearChart(p);
   setPanelStatus(p, 'idle');
 }
@@ -178,8 +227,10 @@ function validate(view, data) {
   const nx = data.xs.length;
   const ny = data.ys.length;
   if (view === 'indep') {
-    if (nx < 2) return `${data.lx} は2件以上のデータが必要です。`;
-    if (ny < 2) return `${data.ly} は2件以上のデータが必要です。`;
+    // 片方が空欄でもよい（1群だけで見る）。入っている群は2件以上が必要
+    if (nx === 0 && ny === 0) return 'データを入力してください。';
+    if (nx === 1) return `${data.lx} は2件以上のデータが必要です（使わない場合は空欄にしてください）。`;
+    if (ny === 1) return `${data.ly} は2件以上のデータが必要です（使わない場合は空欄にしてください）。`;
     return null;
   }
   if (nx !== ny) {
@@ -207,42 +258,61 @@ async function withBusy(p, runningText, work) {
   }
 }
 
-/** snap[p] のデータで、選ばれているグラフを描く */
-async function draw(p) {
-  const s = snap[p];
-  const result = await ToolCommon.callPython('draw_chart', s.view, chartOf(p), s.xs, s.ys, s.lx, s.ly);
+/** 入力 data を、視点 view・選ばれているグラフで描く */
+async function draw(p, view, data) {
+  const result = await ToolCommon.callPython('draw_chart', view, chartOf(p), data.xs, data.ys, data.lx, data.ly);
   if (result.error) throw new ToolCommon.UserError(result.error);
   $(`chart-${p}`).innerHTML = result.svg;
+  resultKey[p] = data.key;
   // $(`hint-${p}`).hidden = true;
 }
 
-/** グラフのラジオを変えたとき: Run 済みの視点のときだけ、保存したデータで描き直す */
+/**
+ * グラフのラジオを変えたとき: Run 済みなら、いまの入力欄のデータで描き直す。
+ * 入力欄を直したあとでも古いデータで描かないよう、Run と同じ入力チェックをして、通らなければグラフを消してエラーを出す。
+ */
 function redraw(p) {
-  const s = snap[p];
-  if (!s || s.view !== viewOf(p) || busy) return;
-  withBusy(p, '描画中...', () => draw(p));
-}
-
-/** Run ボタン: 入力を確認して、データを保存して描く。details の要約も更新する */
-async function runPanel(p) {
+  if (!ran[p] || busy) return;
   const data = readInput();
-  if (data.error) return;   // 入力エラーは共通のエラー欄に出ている
+  if (data.error) {
+    clearChart(p);
+    return setPanelStatus(p, 'error', '入力欄に問題があるため、描けません（入力欄の下のエラーを確認してください）。');
+  }
   const view = viewOf(p);
   const problem = validate(view, data);
   if (problem) {
-    snap[p] = null;
     clearChart(p);
     return setPanelStatus(p, 'error', problem);
   }
-  snap[p] = { view, ...data };
+  withBusy(p, '描画中...', () => draw(p, view, data));
+}
+
+/**
+ * Run ボタン: 入力を確認して描く。グラフの下の要約統計量・相関と回帰も、いまの入力で更新する。
+ * グラフが描けないとき（件数が違うなど）も、要約は更新してから、パネルにエラーを出す。
+ */
+async function runPanel(p) {
+  const data = readInput();
+  if (data.error) return;   // 入力エラーは共通のエラー欄に出ている
+  ran[p] = true;
+  const view = viewOf(p);
+  const problem = validate(view, data);
   await withBusy(p, '描画中... 初回はPythonの準備で数秒かかります', async () => {
-    await draw(p);
+    let failure = problem ? new ToolCommon.UserError(problem) : null;
+    if (!failure) {
+      try {
+        await draw(p, view, data);
+      } catch (e) {
+        failure = e;
+      }
+    }
     await updateSummary(data);
+    if (failure) throw failure;   // withBusy がグラフを消して、パネルにエラーを出す
   });
 }
 
 // ---------------------------------------------------------------------
-// details: 要約統計量・相関と回帰 / 分布の当てはめ
+// 要約統計量・相関と回帰（グラフの下） / 分布の当てはめ（details）
 // ---------------------------------------------------------------------
 async function updateSummary(data) {
   const result = await ToolCommon.callPython('summarize', data.xs, data.ys, data.lx, data.ly);
@@ -250,30 +320,12 @@ async function updateSummary(data) {
   $('summary-table').innerHTML = result.summary;
   $('corr-table').innerHTML = result.corr;
   $('corr-note').textContent = result.corr_note;
-  $('summary-hint').hidden = true;
-  lastSummaryKey = data.key;
-}
-
-/** 「データ更新」ボタン: いまの入力で、要約統計量と相関・回帰の表を作り直す（グラフは描かない） */
-async function runSummary() {
-  const data = readInput();
-  if (data.error) return;
-  busy = true;
-  refresh();
-  setSummaryStatus('running', '更新中... 初回はPythonの準備で数秒かかります');
-  try {
-    await updateSummary(data);
-    setSummaryStatus('idle');
-  } catch (e) {
-    console.error(e);
-    setSummaryStatus('error', e instanceof ToolCommon.UserError ? e.message : `更新に失敗しました: ${e.message}`);
-  } finally {
-    busy = false;
-    refresh();
-  }
+  $('table-help').hidden = false;
+  resultKey.summary = data.key;
 }
 
 function clearFitResults() {
+  resultKey.fit = null;
   for (const key of ['x', 'y']) {
     $(`fit-table-${key}`).replaceChildren();
     $(`fit-heading-${key}`).hidden = true;
@@ -289,6 +341,12 @@ async function runFit() {
   const jobs = [];
   if (target !== 'y') jobs.push({ key: 'x', name: data.lx, values: data.xs });
   if (target !== 'x') jobs.push({ key: 'y', name: data.ly, values: data.ys });
+  // 「両方」のときは、空欄の側は飛ばす（1群だけ入力しているとき）
+  if (target === 'both') jobs.splice(0, jobs.length, ...jobs.filter((j) => j.values.length > 0));
+  if (jobs.length === 0) {
+    clearFitResults();
+    return setFitStatus('error', '対象のデータが入力されていません。');
+  }
   const tooSmall = jobs.find((j) => j.values.length < 5);
   if (tooSmall) {
     clearFitResults();
@@ -309,6 +367,8 @@ async function runFit() {
       $(`fit-table-${key}`).innerHTML = fit.table;
       $(`fit-skipped-${key}`).textContent = fit.skipped.length ? `当てはめできなかった分布: ${fit.skipped.join(', ')}` : '';
     });
+    fitParts = jobs.map((j) => j.key);   // 実際に当てはめた欄だけを、古いかの判定の対象にする
+    resultKey.fit = data.key;
     setFitStatus('idle');
   } catch (e) {
     console.error(e);
@@ -347,6 +407,7 @@ function swapXY() {
 }
 
 function resetAll() {
+  window.scrollTo(0, 0);   // 画面の表示位置を左上に戻す
   for (const key of ['x', 'y']) {
     $(`data-${key}`).value = '';
     $(`label-${key}`).value = DEFAULT_LABELS[key];
@@ -358,9 +419,8 @@ function resetAll() {
   $('summary-table').replaceChildren();
   $('corr-table').replaceChildren();
   $('corr-note').textContent = '';
-  $('summary-hint').hidden = false;
-  lastSummaryKey = null;
-  setSummaryStatus('idle');
+  $('table-help').hidden = true;
+  resultKey.summary = null;
   clearFitResults();
   setFitStatus('idle');
   document.querySelector('input[name="fit-target"][value="both"]').checked = true;
@@ -384,7 +444,6 @@ for (const p of PANELS) {
   $(`run-${p}`).addEventListener('click', () => runPanel(p));
   buildChartOptions(p);
 }
-$('summary-update').addEventListener('click', runSummary);
 $('fit-run').addEventListener('click', runFit);
 $('sample-indep-button').addEventListener('click', () => fillSample('indep'));
 $('sample-xy-button').addEventListener('click', () => fillSample('xy'));

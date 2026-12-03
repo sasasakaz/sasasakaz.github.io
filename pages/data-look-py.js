@@ -9,7 +9,7 @@
 //      draw_chart(view, kind, xs, ys, lx, ly) -> {"svg": "..."}      パネルのグラフ（1枚だけ描く）
 //      summarize(xs, ys, lx, ly)               -> {"summary": 表HTML, "corr": 表HTML or "", "corr_note": 文}
 //      fit_distributions(names, groups)        -> {"fits": [{"name", "n", "table": 表HTML, "skipped": [...]}]}
-//  - view は "indep"（独立2群: x と y を別々の群として比べる）/ "xy"（x→y: 件数が同じペアのデータ）。
+//  - view は "indep"（独立2群: x と y を別々の群として比べる。片方が空欄なら1群だけ描く）/ "xy"（x→y: 件数が同じペアのデータ）。
 //    kind は下の DRAWERS のキー。JS側のラジオ（data-look.js の CHARTS）と対応させている。
 //  - 変数名の方針は classical-means に合わせる: Std = n で割る標準偏差、Unbiased Std = n-1 で割る標準偏差。
 //
@@ -214,7 +214,10 @@ def draw_chart(view, kind, xs, ys, lx, ly):
     try:
         x, y = to_arrays(xs, ys)
         if view == "indep":
-            series = [(lx, x), (ly, y)]
+            # 空欄の群は使わない（1群だけでも描ける）。入っている群は2件以上が必要
+            series = [(name, v) for name, v in [(lx, x), (ly, y)] if len(v) > 0]
+            if not series:
+                raise ValueError("データを入力してください")
             check_series(series)
             draw, title, grid_x = INDEP_DRAWERS[kind]
         elif view == "xy":
@@ -267,7 +270,9 @@ def summarize(xs, ys, lx, ly):
             ["text", "int"] + ["f2"] * 8, rows)
 
         corr, note = "", ""
-        if len(x) != len(y):
+        if len(x) == 0 or len(y) == 0:
+            note = "x と y の両方にデータがあるときだけ、相関・回帰を表示します。"
+        elif len(x) != len(y):
             note = f"x と y の件数が違う（{len(x)}件と{len(y)}件）ため、相関・回帰は表示しません。"
         elif len(x) < 3:
             note = "相関・回帰には3件以上のペアが必要です。"

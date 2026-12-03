@@ -78,14 +78,17 @@
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
       gap: 1.25rem;
       align-items: start;
+      margin-bottom: 1.5rem;   /* 下に続く要約・相関の表との間 */
     }
 
     .look-panel {
       min-width: 0;
     }
 
-    .look-panel h2 {
-      margin-top: 0.5rem;
+    /* パネルの見出し（グラフ A / グラフ B）: 上の余白を詰める */
+    #panel-a,
+    #panel-b {
+      margin-top: 0;
     }
 
     .look-panel fieldset,
@@ -131,24 +134,34 @@
       margin: 0.5rem 0;
     }
 
+    /* 入力を変えたあとも残っている、古いデータの結果（説明の文は #stale-notice に1つだけ出す） */
+    .is-stale {
+      opacity: 0.45;
+    }
+
     /* 入力欄の注釈の下に置く確認表 */
     .input-area .confirm-table-wrap {
       margin-top: 1rem;
     }
 
-    /* 要約・相関の「データ更新」ボタンと説明 */
-    .summary-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem 0.75rem;
-      margin: 0.5rem 0;
+    /* details の見出し（summary）の右端に出す、古い結果の目印 */
+    .stale-badge {
+      margin-left: auto;
+      padding: 0.05rem 0.6rem;
+      font-size: 0.8rem;
+      font-weight: normal;
+      white-space: nowrap;
+      color: var(--c-accent);
+      border: 1px solid var(--c-accent);
+      border-radius: 999px;
     }
 
-    .summary-actions .btn-secondary {
-      min-height: 2.5rem;
-      padding: 0.3rem 0.9rem;
-      font-size: 0.9rem;
+    .stale-badge[hidden] {
+      display: none;
+    }
+
+    #table-help {
+      margin: 0.75rem 0 1.25rem;
     }
 
     /* 表の下の説明 */
@@ -252,13 +265,17 @@
         </div>
 
         <div class="tool-main">
+          <div id="stale-notice" class="mdc-warn-box" role="status" hidden>
+            <p id="stale-notice-text"></p>
+          </div>
+
           <div id="error-message" class="mdc-alert-box" role="alert" hidden>
             <p id="error-message-text"></p>
           </div>
 
           <div class="look-panels">
             <section class="look-panel" aria-labelledby="panel-a">
-              <h2 id="panel-a">グラフ A</h2>
+              <h4 id="panel-a">グラフ A</h4>
               <fieldset>
                 <legend>視点</legend>
                 <div class="radio-row">
@@ -279,7 +296,7 @@
             </section>
 
             <section class="look-panel" aria-labelledby="panel-b">
-              <h2 id="panel-b">グラフ B</h2>
+              <h4 id="panel-b">グラフ B</h4>
               <fieldset>
                 <legend>視点</legend>
                 <div class="radio-row">
@@ -300,40 +317,29 @@
             </section>
           </div>
 
-          <h2 id="result-summary">要約統計量・相関と回帰</h2>
-          <div class="summary-actions">
-            <button id="summary-update" class="btn-secondary" type="button" disabled>🔄 データ更新</button>
-            <span class="note-text">いまの入力で、下の表を作り直します。</span>
-          </div>
-          <div id="summary-status" role="status" aria-live="polite" hidden></div>
-          <p id="summary-hint" class="note-text">🔄 データ更新を押すと、ここに表示されます。</p>
-          <p id="summary-stale" class="note-text" hidden>⚠ 入力が変わっています。🔄 データ更新を押すと、表を作り直します。</p>
-
-          <h3 id="result-summary-table">要約統計量</h3>
           <div class="table-wrap" id="summary-table"></div>
-          <ul class="table-notes">
-            <li>Std は n で割る標準偏差、Unbiased Std は n-1 で割る標準偏差（不偏標準偏差）です。</li>
-            <li>25% / 50% / 75% は四分位数です（50% は中央値）。</li>
-          </ul>
-
-          <h3 id="result-corr">相関と回帰</h3>
           <p id="corr-note" class="note-text"></p>
           <div class="table-wrap" id="corr-table"></div>
-          <ul class="table-notes">
-            <li>相関と回帰は、x と y の件数が同じ（3件以上）ときだけ表示されます。x を説明変数、y を結果として単回帰した値です。</li>
-            <li>Pearson r は直線的な関係の強さ（-1〜1）、Spearman ρ は順位の関係の強さです。</li>
-            <li>R² は、y のばらつきのうち回帰直線で説明できる割合です。Slope は x が1増えたときの y の変化量の目安、Intercept は x = 0 のときの直線の y の値です。</li>
-          </ul>
+          <details id="table-help" hidden>
+            <summary>表の見方</summary>
+            <ul class="table-notes">
+              <li>Std は n で割る標準偏差、Unbiased Std は n-1 で割る標準偏差（不偏標準偏差）です。</li>
+              <li>25% / 50% / 75% は四分位数です（50% は中央値）。</li>
+              <li>相関と回帰は、x と y の件数が同じ（3件以上）ときだけ表示されます。x を説明変数、y を結果として単回帰した値です。</li>
+              <li>Pearson r は直線的な関係の強さ（-1〜1）、Spearman ρ は順位の関係の強さです。</li>
+              <li>R² は、y のばらつきのうち回帰直線で説明できる割合です。Slope は x が1増えたときの y の変化量の目安、Intercept は x = 0 のときの直線の y の値です。</li>
+            </ul>
+          </details>
 
           <h2 id="result-fit">分布の当てはめ</h2>
 
           <details>
-            <summary>AIC / BIC / KS D で分布を比べる</summary>
-            <p>データにいくつかの分布を当てはめて、AIC・BIC・KS統計量D を並べて比べます。時間がかかることがあるので、グラフとは別に、専用の Run で実行してください。</p>
+            <summary>AIC / BIC / KS D で分布を比べる<span id="fit-stale-badge" class="stale-badge" hidden>⚠ 古い結果</span></summary>
+            <p>データにいくつかの分布を当てはめて、AIC / BIC / KS統計量D を並べて比べます。データ量が多いと時間がかかることがあります。</p>
             <div class="mdc-note-box">
               <ul>
-                <li>AIC・BIC・D は、どれも小さいほど、データによく当てはまっています。各列で最小の値が黄色で表示されます。</li>
-                <li>AIC・BIC は、候補の分布どうしを比べる指標です。どの分布も合っていない場合でも、いちばん小さい分布が出ます。</li>
+                <li>AIC / BIC / D は、どれも小さいほど、データによく当てはまっています。各列で最小の値が黄色で表示されます。</li>
+                <li>AIC / BIC は、候補の分布どうしを比べる指標です。どの分布も合っていない場合でも、いちばん小さい分布が出ます。</li>
                 <li>D（KS統計量）は、実際の累積分布と当てはめた分布の累積分布の最大のズレです。0に近いほど、実際のデータに近い分布です。</li>
                 <li>候補の分布は、常に Normal / Student_t / Cauchy。最小値が0以上なら、Exponential / Gamma / LogNormal / Weibull / Pareto / HalfNormal / HalfCauchy も加わります。0〜1に収まるなら、Beta / Uniform も加わります。</li>
               </ul>
@@ -347,7 +353,12 @@
                   <label><input type="radio" name="fit-target" value="both" checked> 両方</label>
                 </div>
               </fieldset>
-              <button id="fit-run" class="btn-secondary" type="button" disabled>▶ 当てはめを実行（時間がかかります）</button>
+              <div class="run-box">
+                <button id="fit-run" class="btn-primary" type="button" disabled>🚀 当てはめを実行</button>
+              </div>
+            </div>
+            <div id="fit-stale-notice" class="mdc-warn-box" role="status" hidden>
+              <p id="fit-stale-notice-text"></p>
             </div>
             <div id="fit-status" role="status" aria-live="polite" hidden></div>
             <h4 id="fit-heading-x" hidden></h4>
