@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>統計的推測その2</title>
+  <link rel="canonical" href="https://sasasakaz.github.io/pages/statistical-inference-2.html">
+  <link rel="icon" href="https://sasasakaz.github.io/images/sasasakaz.png">
+  <meta name="description" content="尤度を用いる検定といろいろなベイズ推定について解説します。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="統計的推測その2">
+  <meta property="og:description" content="尤度を用いる検定といろいろなベイズ推定について解説します。">
+  <meta property="og:url" content="https://sasasakaz.github.io/pages/statistical-inference-2.html">
+  <meta property="og:site_name" content="sasasakaz">
+  <meta property="og:locale" content="ja_JP">
+  <link rel="stylesheet" href="page-common.css">
+  <script src="page-layout.js" defer></script>
+
+  <script>
+    /* 左右カラムの開閉状態を描画前に復元（ちらつき防止）。キーは page-layout.js と同じ */
+    try { var s = JSON.parse(localStorage.getItem('layout3col.v1') || '{}'); if (s.left) document.documentElement.classList.add('left-closed'); if (s.right) document.documentElement.classList.add('right-closed'); } catch (e) { }
+  </script>
+
+  <!-- syntax highlighter start -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
+  <script>
+    // ページ全体の準備（外部ライブラリの読み込み含む）が終わってから実行する
+    window.addEventListener('DOMContentLoaded', () => {
+      hljs.highlightAll();
+    });
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs2015.min.css">
+  <!-- syntax highlighter end -->
+
+  <style>
+  </style>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-QRGD44CZBH"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-QRGD44CZBH');
+  </script>
+  <!-- End Google tag (gtag.js) -->
+</head>
+
+<body class="layout-3col">
+  <div class="topbar">
+    <button type="button" id="btn-left" class="topbar-btn" aria-controls="site-nav" aria-expanded="true">📚
+      ページ一覧</button>
+    <span id="topbar-title" class="topbar-title"></span>
+    <button type="button" id="btn-right" class="topbar-btn" aria-controls="page-toc" aria-expanded="true">📑 目次</button>
+  </div>
+  <div id="side-backdrop" class="side-backdrop"></div>
+  <div class="layout">
+    <nav id="site-nav" class="side side-left" aria-label="ページ一覧"></nav>
+
+    <main id="content">
+      <header id="header">
+        <h1>統計的推測その2（Draft Version）</h1>
+
+        <!-- 投稿日・更新日メタ情報 -->
+        <div class="entry-meta">
+          <span class="meta-item published">
+            <span class="meta-icon" aria-hidden="true">🕒</span>
+            <span class="meta-label">公開：</span><time datetime="2026-12-09">2026.12.09</time>
+          </span>
+          <span class="meta-divider" aria-hidden="true">/</span>
+          <span class="meta-item updated">
+            <span class="meta-icon" aria-hidden="true">🔄</span>
+            <span class="meta-label">更新：</span><time datetime="2026-12-09">2026.12.09</time>
+          </span>
+        </div>
+
+        <p>A/Bテストで得られた「2群の平均の差」を、尤度を用いる検定と、いろんな事前分布を用いるベイズ推定の方法の観点から説明します。</p>
+      </header>
+
+      <div class="mdc-warn-box">
+        <ul>
+          <li></li>
+          <li></li>
+          <li></li>
+        </ul>
+      </div>
+
+
+
+      <h2 id="statistical-basic-thinking">統計学の基本的な考え方</h2>
+      <p><a
+          href="https://sasasakaz.github.io/pages/statistical-inference.html">統計的推測（その1）</a>においても一度説明した内容を、表現を変えて紹介します。
+      </p>
+
+
+
+      <h3 id="difference-in-means">その平均に差はあるか</h3>
+      <p>実務においてA/Bテストの結果が得られたとき、まずは処置群と対照群でどのくらいの違いがあったかを確認しておきたいです。</p>
+      <div class="mdc-note-box">
+        <p>サンプル事例</p>
+        <ul>
+          <li>あるカフェチェーンで「ラテ」の店内POPを刷新する施策が進行中。</li>
+          <li>A店では従来POPを、B店では新POPを掲出して、A/Bテストを模した比較実験を実施。</li>
+          <li>テスト初日の昼の会議で初動速報を求められているため、初日の開店から3時間以内に来店してラテを購入した各店40人前後の顧客単価（1人あたりの購入額）を集計。顧客単価が変化しているかを検証する。</li>
+        </ul>
+
+        <details>
+          <summary>補足</summary>
+          <p>実務での利用場面をイメージしやすくするため、現実的にありそうな設定にしています。ここでは統計的推測の説明しやすさを企図して、以下想定が成り立っているとします。</p>
+          <p>不足条件</p>
+          <ul>
+            <li>処置割当単位（店舗）と分析単位（顧客）が一致していない（分析単位は個別の観測値ではあるが、同じ店舗の顧客は店舗環境を共有しているため、同一店舗内の観測値は相関している可能性がある）。</li>
+            <li>2店舗両方に同じ顧客が含まれる可能性がある。</li>
+          </ul>
+          <p>想定条件</p>
+          <ul>
+            <li>各店の顧客単価は、それぞれの母集団から得られた「独立した」観測値とする。</li>
+            <li>2店舗の標本は互いに独立しているものとする（2店両方に来店して両店で購入した顧客はいない）。</li>
+          </ul>
+          <p>
+            実務では、理想的な実験条件やデータを常に用意できるとは限りません。ここでは、現実的な利用場面をイメージできるように簡略化した設定を用い、いくつかの仮定を置いて統計的推測の方法を説明します。実際の分析では、こうした仮定やデータの制約を意識しながら、得られた結果を意思決定の参考情報として活用することが大事です。
+          </p>
+
+          <p>■処置効果の捉え方</p>
+          <p>
+            2店舗は立地や客層、テスト以前の売上規模やラテの販売動向などが似ており、顧客の分布も大きく違いません。また片方の店舗のみで発生するイベントはなく、施策の有無と顧客単価の両方に影響しそうな、店舗間の系統的な違いはなさそうです。とはいえRCTではないため（交絡要因がないとは言い切れない）、2群の差がそのまま施策による因果効果とはみなしにくいです。
+          </p>
+
+          <p>■Raw Data</p>
+          <p>Group A（Control） = [470, 360, 380, 390, 420, 420, 480, 420, 440, 420, 480, 410, 420, 480, 360, 410, 420,
+            410,
+            480, 530, 360, 420, 450, 420, 360, 420, 360, 510, 540, 360, 440, 390, 480, 420, 360, 390, 420, 480, 360,
+            420, 500]
+          </p>
+          <p>Group B（Test） = [450, 360, 450, 420, 420, 470, 590, 420, 480, 360, 530, 360, 530, 510, 440, 420, 380, 420,
+            480,
+            480, 530, 420, 550, 420, 420, 530, 440, 510, 480, 380, 420, 530, 360, 360, 500, 480, 470, 480, 420]</p>
+        </details>
+      </div>
+
+      <p>
+        各群の平均値を算出し、その差がどのくらいかを見るのは、分析初期段階における有効手段の一つです。A店（従来通りのPOPを掲出した対照群）の平均顧客単価は426円、B店（新POPを掲出した処置群）は453円、2群の平均値には約27円の差がありました。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th>N</th>
+            <th>Mean</th>
+            <th>Std</th>
+            <th>Min</th>
+            <th>Max</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Group A（Control）</td>
+            <td>41</td>
+            <td>425.9</td>
+            <td>49.1</td>
+            <td>360.0</td>
+            <td>540.0</td>
+          </tr>
+          <tr>
+            <td>Group B（Test）</td>
+            <td>39</td>
+            <td>453.1</td>
+            <td>59.2</td>
+            <td>360.0</td>
+            <td>590.0</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        平均値の差は施策によって生じたようにも思えますし、たまたま生じた偶然の出来事にも思えます。しかし手元の観測データをどれだけ眺めても、今の平均値の差がたまたまなのか（どのくらい変動してもおかしくなさそうなのか）はわからないです。
+      </p>
+      <p>かといって「平均で27円差でした」との<span
+          class='inline-mark'>事実情報だけの報告では、結果をどう受け止めればいいのか関係者は困惑する</span>でしょう。こんなときに役立つのが<strong>統計的推測</strong>です。</p>
+
+
+
+      <h3 id="statistical-inference-thinking">統計的推測の考え方</h3>
+      <p>
+        サンプル事例の場合、ラテの顧客単価は注文する人や状況によって変わります。これは「ラテ顧客単価はある確率分布に従って確率的に決まる」と捉えることができます。例えばA群の顧客単価は平均420円、標準偏差50円の正規分布に従うと仮定すれば、その分布から顧客単価が確率的に生成されることで観測データが得られた、とみなせます。
+      </p>
+      <p>とはいえ、本当に平均420円だったのか、本当に正規分布だったのか、<span class='inline-marker'>真の分布を直接知ることはできません</span>。</p>
+      <p>わからないことを知るために、分析者はデータの生成過程を表現すべく、現実世界を単純化した確率モデルを想定します。確率モデルの平均やバラツキ、分布の形状などを決める値などをパラメーターと呼びます。</p>
+      <p class="note-text">※実際の顧客単価には曜日、時間帯、顧客属性、注文内容など多くの要因が影響すると考えられる。だがそれらをすべてモデルに組み込む必要はなく、平均と標準偏差で特徴を表現する正規分布を仮定する。
+      </p>
+
+
+      <p>分析者が知りたいのは、観測データの背後にある母集団やモデルの特徴です。しかし<span
+          class='inline-marker'>パラメーターの真の値はわかりません</span>。そこで手元にある観測データを手がかりにして、どのようなパラメーターであれば今回のデータが得られたことをうまく説明できるのかを探ります。
+      </p>
+      <blockquote>
+        <p>こうした統計的推測により母集団の性質や想定しているモデルの特徴を推し量ることで、観測された平均値やその差27円はたまたま発生したのか、この値はどのくらい変動しそうかなどが解釈しやすくなります。</p>
+      </blockquote>
+
+
+
+      <h3 id="likelihood">尤度と尤度関数</h3>
+      <p>パラメーターの値によって、手元にある観測データが得られる確率は変わります。平均420円の正規分布を仮定した場合と、平均450円の正規分布を仮定した場合とでは、今回観測された顧客単価データたちが得られる可能性は違ってきます。</p>
+      <p>このように、<span class='inline-marker'>あるパラメーターのもとで実際に観測されたデータがどの程度生じやすいか</span>を表す指標が、<span
+          class='inline-mark'><strong>尤度（ゆうど Likelihood）</strong></span>です。</p>
+      <p>観測データを固定し、パラメーターの値を変化させたときに尤度がどのように変わるかを（グラフや数式で）表現したものを<strong>尤度関数（Likelihood Function）</strong>と呼びます。</p>
+      <p>尤度関数を調べることで、<strong>手元にある観測データをよく説明できる</strong>パラメーターの値や、その値以外ではどの程度説明しにくくなるのかを確認できます。</p>
+      <p class="note-text">※尤度は基本的に同じ観測データと同じモデルのもとで、異なるパラメーターを比較するために使う。別々のモデルのそれぞれの尤度は比較できない（尤度の値そのものに絶対的な意味はない）。</p>
+      
+      <p class="note-text">※尤度関数は、あくまで観測データとパラメーターの関係を表しているだけ。パラメーターの良し悪しを直接判定するものではないし、モデルと真の分布の適合度合いの指標として常に適切なわけでもない。</p>
+      
+      
+      <details>
+        <summary>確率と尤度の見方の違い</summary>
+        <p>確率モデルの見方</p>
+        <ul>
+          <li>パラメーターを決めて、どのようなデータがどの程度生じるかを考える。</li>
+          <li>パラメーターを固定し、データの側を見る。</li>
+        </ul>
+        <p>尤度の見方</p>
+        <ul>
+          <li>観測データを固定して、パラメーターを変えたときに尤度がどう変化するかを考える。</li>
+          <li>データを固定し、パラメーターの側を見る。</li>
+        </ul>
+        <p>※尤度の視点: 観測データを出発点として、このデータを生み出したパラメーターを、確率モデル（観測データの生成メカニズム）とは「逆向きに」捉えている。</p>
+      </details>
+
+
+      <h3 id="likelihood-function">尤度関数を見てみる</h3>
+<p>実際の観測データを使って、尤度関数を確認してみます。</p>
+<ol>
+  <li>A群の41人の観測データを使います。</li>
+  <li>顧客単価は正規分布に従うと仮定し、その標準偏差（σ シグマ）には、観測データから計算した不偏標準偏差を使います（1円単位に丸めて固定）。</li>
+  <li>平均（μ ミュー）は未知のパラメーターと仮定して、350円から500円まで1円刻みで値を変えていきます。</li>
+  <li>それぞれの平均の候補値について、観測データが得られる対数尤度を計算します。</li>
+  <li>つまり観測データを固定したまま、パラメーター μ の値を変えると、データとの整合性がどのように変化するかを表す尤度関数を可視化します。</li>
+</ol>
+<p>横軸は平均の候補値、縦軸はそれぞれの候補値における対数尤度です。対数尤度が最大になるのは平均が約426円のときです。</p>
+<img src="../images/statistical-inference-2-likelihood-function.jpg" alt="対数尤度関数画像" style="max-width: 80%;">
+
+
+
+<h3 id="mle">最尤推定</h3>
+<p>尤度関数を使うことで、観測データに対してどのパラメーターの値が相対的によく説明できるかを調べることができます。</p>
+<p>このように観測データの尤度（または対数尤度）を最大にするパラメーターの値を求める方法を<strong>最尤推定（Maximum Likelihood
+    Estimation）</strong>といいます。その結果として得られる値（約426円）を最尤推定値と呼びます。</p>
+<p class="note-text">※先の例では正規分布の標準偏差を固定しているため、平均の最尤推定値は標本平均と一致します（このモデルにおける性質であり、どのような確率モデルでも標本平均が最尤推定値になるわけではない）。</p>
+<p>最尤推定では、あらかじめ確率モデルを仮定し、そのモデルのもとで観測データを最もよく説明するパラメーターを探します。平均や標準偏差だけでなく、さまざまな確率分布や統計モデルのパラメーターを推定するために利用できます。</p>
+
+
+
+<h3 id="mle-characteristics">最尤推定の特徴と注意点</h3>
+<p>
+  最尤推定は、さまざまな統計モデルで利用できる汎用的な推定方法です。特に、一定の条件を満たす場合には、標本数が大きくなるにつれて真のパラメーターに近づく性質（一致性）や、推定値の分布が正規分布に近づく性質（漸近正規性）などが知られています。
+</p>
+<p>一方で、最尤推定値が常に真のパラメーターと一致するわけではありません。観測データには標本によるバラツキがあり、推定結果はデータや仮定したモデルにも左右されます。また、最尤推定値に偏りが生じる場合もあります。</p>
+<p>つまり、最尤推定は観測データからパラメーターを推定するための有力な方法ですが、その結果には不確かさが伴います。</p>
+<p>次に、こうして得られた最尤推定値や対数尤度を利用する、代表的な3つの検定方法を見ていきます。</p>
+
+
+
+
+
+<h2 id="likelihood-tests">尤度を用いる検定</h2>
+<p>最尤推定では、観測データの尤度を最大にするパラメーターの値を求めました。一方、統計的仮説検定では、帰無仮説が正しいと仮定したときに、観測データがどの程度説明できるかを評価することがあります。</p>
+<p>例えば、2群の平均に差がないという帰無仮説を考えてみます。この場合、2群の平均が等しいという制約を置いたモデルと、その制約を置かずにそれぞれの平均を推定するモデルを考えることができます。</p>
+<p>こうしたモデルの尤度や最尤推定値を利用して仮説を検定する代表的な方法に、尤度比検定、ワルド検定、ラグランジュ乗数検定（スコア検定）があります。</p>
+<p>3つの検定は、いずれも大標本では同じ検定結果に近づく性質を持ちますが、検定統計量の考え方や計算方法が異なります。それぞれが何に着目しているのかを見ていきましょう。</p>
+
+
+
+
+
+
+      <footer id="footer">
+        <div class="footer-links">
+          <a href="https://sasasakaz.github.io/">🏠 Home</a>
+          <span class="separator">|</span>
+          <a href="#header">Back to Top</a>
+        </div>
+        <p>Author: sasasakaz</p>
+      </footer>
+    </main>
+
+    <nav id="page-toc" class="side side-right" aria-label="目次"></nav>
+  </div>
+</body>
+
+</html>

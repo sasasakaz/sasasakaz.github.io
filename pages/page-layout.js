@@ -43,6 +43,7 @@
       items: [
         ['📘 AI 70年', 'pages/ai-70-years.html'],
         ['📈 統計的推測', 'pages/statistical-inference.html'],
+        ['📈 統計的推測その2', 'pages/statistical-inference-2.html'],
         ['🤖 機械学習の歴史', 'pages/ml-history.html'],
         ['🤖 機械学習の手法', 'pages/ml-for-structured-data.html'],
         ['🤖 機械学習の評価指標', 'pages/ml-evaluation.html'],
@@ -413,6 +414,53 @@
     }, { rootMargin: '-' + barH + 'px 0px 0px 0px', threshold: 0 }).observe(h1);
   }
 
+  /* ===================== 数式 (KaTeX) ===================== */
+  // 本文に $ があるページだけ KaTeX と auto-render を読み込み、$...$ と $$...$$ を数式にする。
+  // 数式にしたくない場所には class="no-math" を付ける（markdown-converter の出力欄など）。
+  // 見出し(h1〜h3)の中には数式を書かない（目次・上部バーの文字が崩れるため）。
+  // バージョンを上げるときは、markdown-converter.html の Preview用head も同じバージョンに揃える。
+
+  var KATEX_BASE = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/';
+
+  function addAsset(tag, props) {
+    var e = document.createElement(tag);
+    for (var k in props) e[k] = props[k];
+    e.crossOrigin = 'anonymous';
+    document.head.appendChild(e);
+  }
+
+  function setupMath() {
+    var content = document.getElementById('content');
+    if (!content || content.textContent.indexOf('$') === -1) return;
+
+    addAsset('link', {
+      rel: 'stylesheet',
+      href: KATEX_BASE + 'katex.min.css',
+      integrity: 'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG'
+    });
+    addAsset('script', {
+      src: KATEX_BASE + 'katex.min.js',
+      integrity: 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE',
+      onload: function () {
+        // auto-render は KaTeX 本体の読み込み後に読む
+        addAsset('script', {
+          src: KATEX_BASE + 'contrib/auto-render.min.js',
+          integrity: 'sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz',
+          onload: function () {
+            renderMathInElement(content, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+              ],
+              ignoredClasses: ['no-math'],
+              throwOnError: false
+            });
+          }
+        });
+      }
+    });
+  }
+
   /* ===================== 初期化 ===================== */
 
   function init() {
@@ -422,6 +470,7 @@
     setupToggles();
     setupScrollSpy(items);
     setupPageTitle();
+    setupMath();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
