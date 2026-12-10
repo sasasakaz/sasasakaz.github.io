@@ -542,9 +542,9 @@ Notes:
       const markdownHTML = marked.parse(input.value);
       // 置換文字列中の$&等が特殊解釈されないよう関数で置換する
       const fullHTML = wrapperInput.value.replaceAll('{{content}}', () => markdownHTML);
-      const previewWin = window.open('', 'previewWin', 'width=800,height=600');
+      // const previewWin = window.open('', 'previewWin', 'width=800,height=600');
       // 別タブで開く場合用
-      // const previewWin = window.open('', 'previewWin');
+      const previewWin = window.open('', 'previewWin');
       if (!previewWin) return;
       previewWin.opener = null;
       // 外枠は固定の最小HTML。ユーザーのHTMLは allow-same-origin なしのsandbox iframeで動かし、
