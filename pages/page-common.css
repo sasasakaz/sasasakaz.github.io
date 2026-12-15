@@ -1013,8 +1013,7 @@ html.right-open .layout-3col .side-backdrop {
 }
 
 /* 別サイトへのリンクは印を付ける */
-/* .layout-3col .site-nav-group a.external::after { */
-.layout-3col a.external::after {
+.layout-3col .site-nav-group a.external::after {
   content: " ↗";
   font-size: 0.8em;
   color: var(--c-text-weak);
@@ -1053,6 +1052,103 @@ html.right-open .layout-3col .side-backdrop {
   background: var(--c-brand2-1);
   color: var(--c-brand-dark);
   font-weight: bold;
+}
+
+
+/* ---------- 右: 共有ボタン（目次の上。page-layout.js の renderShare が作る） ---------- */
+
+/* 普段は目次の文字色(--c-text-sub)に寄せたグレー。色が付くのはホバー/フォーカスのときだけ */
+.layout-3col .share {
+  margin: 0 0 1rem;
+  padding: 0 0 0.8rem;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.layout-3col .share-label {
+  margin: 0 0 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--c-text-weak);
+}
+
+.layout-3col .share-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.2rem;
+}
+
+.layout-3col .share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 0.3em;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--c-text-sub);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.layout-3col .share-btn svg {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ホバー/フォーカス: 文字色は --share-hover-fg → --share-hover → サイトの青 の順、背景は --share-hover-bg（なければ薄いグレー）。
+   X・LINE は背景をブランド色にして白抜きにする（page-layout.js の SHARE で指定） */
+@media (hover: hover) {
+  .layout-3col .share-btn:hover {
+    color: var(--share-hover-fg, var(--share-hover, var(--c-brand-light)));
+    background: var(--share-hover-bg, var(--c-bg-subtle));
+  }
+}
+
+.layout-3col .share-btn:focus-visible {
+  color: var(--share-hover-fg, var(--share-hover, var(--c-brand-light)));
+  background: var(--share-hover-bg, var(--c-bg-subtle));
+  outline: 2px solid var(--c-brand-light);
+  outline-offset: 2px;
+}
+
+/* URLコピー: 押したらリンクのアイコンをチェックに切り替える */
+.layout-3col .share-btn .icon-check {
+  display: none;
+}
+
+.layout-3col .share-btn.is-copied {
+  color: var(--c-brand-light);
+}
+
+.layout-3col .share-btn.is-copied .icon-link {
+  display: none;
+}
+
+.layout-3col .share-btn.is-copied .icon-check {
+  display: block;
+}
+
+.layout-3col .share-status {
+  margin: 0.3rem 0 0 0.6rem;
+  font-size: 0.75rem;
+  color: var(--c-text-sub);
+}
+
+.layout-3col .share-status:empty {
+  display: none;
 }
 
 
