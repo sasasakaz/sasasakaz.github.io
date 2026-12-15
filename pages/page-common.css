@@ -1013,7 +1013,7 @@ html.right-open .layout-3col .side-backdrop {
 }
 
 /* 別サイトへのリンクは印を付ける */
-.layout-3col .site-nav-group a.external::after {
+.layout-3col a.external::after {
   content: " ↗";
   font-size: 0.8em;
   color: var(--c-text-weak);

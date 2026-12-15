@@ -29,6 +29,42 @@
   </script>
 
   <style>
+    /* プロフィール画像＋リスト */
+    .profile-card {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      margin: 1rem 0;
+    }
+
+    .profile-photo {
+      flex: 0 0 clamp(240px, 30%, 360px);
+      width: clamp(240px, 30%, 360px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+
+    .profile-list {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0;
+    }
+
+    /* 狭い画面では縦並び */
+    @media (max-width: 720px) {
+      .profile-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .profile-photo {
+        flex: none;
+        width: min(100%, 280px);
+      }
+    }
   </style>
 
   <!-- Google tag (gtag.js) -->
@@ -64,14 +100,14 @@
           <span class="meta-divider" aria-hidden="true">/</span>
           <span class="meta-item updated">
             <span class="meta-icon" aria-hidden="true">🔄</span>
-            <span class="meta-label">更新：</span><time datetime="2026-11-17">2026.11.17</time>
+            <span class="meta-label">更新：</span><time datetime="2026-12-15">2026.12.15</time>
           </span>
         </div>
 
 
       </header>
 
-      <h2>About this site</h2>
+      <h2 id="about-this-site">About this site</h2>
       <p>Think of this site as my digital garden—part knowledge archive and part portfolio. Like many others, I owe a
         lot to
         the free info people generously share online. This is my small way of paying it forward. Hope you find something
@@ -80,18 +116,22 @@
         このサイトは、知識のストックとポートフォリオを兼ねた小さな庭です。これまでネット上の無償の情報に何度も救われてきたので、自分なりの「恩送り」として公開しています。何かひとつでも役に立つものが見つかれば嬉しいです😊
       </p>
 
-      <ul>
-        <li><strong>名前:</strong> sasasakaz</li>
-        <li><strong>拠点:</strong> Japan</li>
-        <li><strong>使用言語:</strong> Japanese(Native)</li>
-        <li><strong>GitHub:</strong> <a href="https://github.com/sasasakaz?tab=repositories">Repository</a></li>
-        <li><strong>本棚:</strong> <a href="https://sasasakaz.github.io/pages/bookshelf.html">お勧めの書籍です</a></li>
-        <li><strong>連絡先:</strong> <a href="https://sasasakaz.github.io/pages/contact.html">お問い合わせやご相談など</a></li>
-      </ul>
+      <h2 id="profile">Profile</h2>
+      <div class="profile-card">
+        <img class="profile-photo" src="/images/sasasakaz.png" alt="sasasakazのプロフィール画像" width="1024" height="1024">
+        <ul class="profile-list">
+          <li><strong>名前:</strong> sasasakaz</li>
+          <li><strong>拠点:</strong> Japan</li>
+          <li><strong>使用言語:</strong> Japanese(Native)</li>
+          <li><strong>GitHub:</strong> <a href="https://github.com/sasasakaz?tab=repositories">Repository</a></li>
+          <li><strong>本棚:</strong> <a href="https://sasasakaz.github.io/pages/bookshelf.html">お勧めの書籍です</a></li>
+          <li><strong>連絡先:</strong> <a href="https://sasasakaz.github.io/pages/contact.html">お問い合わせやご相談など</a></li>
+        </ul>
+      </div>
 
 
 
-      <h2>プロファイル推定</h2>
+      <h2 id="profile-estimation">プロファイル推定</h2>
       <p>ふだん使用している生成AIに推定してもらいました。</p>
       <details>
         <summary>指示内容</summary>
@@ -186,7 +226,7 @@
       </table>
 
 
-      <h3>結果解釈</h3>
+      <h3 id="result-interpretation">結果解釈</h3>
       <p>過去のやりとりを元にしての推理は、当たっているところもそうでないところもあります。</p>
       <ul>
         <li><strong>専門領域、職種、環境:</strong> 概ね合っています。このサイトのことなどよく会話するジャンルなので、生成AIにとって<span
@@ -200,7 +240,7 @@
       </ul>
 
 
-      <h3>考察</h3>
+      <h3 id="consideration">考察</h3>
       <p>総合評価としては、<span class='inline-mark'>大きくは外れていないものの、無難にまとめた</span>印象です。</p>
       <ul>
         <li><strong>会話履歴の偏り:</strong> よく話題にすることと日常の関心事は同じではないです。推理される人物像はふだんの会話次第で左右されます。</li>

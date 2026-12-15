@@ -299,14 +299,14 @@
         </section>
       </div>
 
-      <h2 class="palette-title">W3C Named Colors（148色・色相順）</h2>
+      <h2 id="w3c-named-colors" class="palette-title">W3C Named Colors（148色・色相順）</h2>
       <div class="palette" id="palette"></div>
 
       <section class="color-notes">
         <h2>hex値と名前付き色について</h2>
 
 
-        <h3>hex値の読み方</h3>
+        <h3 id="hex-reading">hex値の読み方</h3>
         <p><code>#RRGGBB</code> は、赤（R）・緑（G）・青（B）の各成分の値を、2桁ずつ16進数で並べたものです。</p>
         <ul>
           <li>16進数の1桁は <code>0〜9</code> と <code>a〜f</code>（a=10 … f=15）で、大文字・小文字は区別されません。</li>
@@ -318,7 +318,7 @@
         </ul>
 
 
-        <h3>3桁のhex値があるのはなぜ？</h3>
+        <h3 id="short-hex">3桁のhex値があるのはなぜ？</h3>
         <p><code>#RGB</code> の3桁は、各桁を2回ずつ繰り返す短縮形です。<code>#f80</code> は <code>#ff8800</code> と同じ色になります。2桁が同じ数字の組（00, 11,
           22 …
           ff）だけで作れるため、使える色は 16×16×16 = 4,096 通りです。6桁表記より短く書けるため、CSSの色指定を簡潔に記述できます。このツールの入力欄も、3桁と6桁に対応しています。</p>
@@ -336,7 +336,7 @@
           が完全に透明、<code>ff</code> が完全に不透明を表します。</p>
 
 
-        <h3>148色の由来</h3>
+        <h3 id="origin-of-148-colors">148色の由来</h3>
         <ul>
           <li>CSS Level 1では、基本となる16色（aqua, black, blue, fuchsia, gray, green, lime, maroon, navy, olive, purple, red,
             silver,
@@ -349,7 +349,7 @@
         </ul>
 
 
-        <h3>似た名前があるのはなぜ？</h3>
+        <h3 id="similar-names">似た名前があるのはなぜ？</h3>
         <ul>
           <li><b>gray と grey</b>: アメリカ英語の gray とイギリス英語の grey を、どちらも書けるようにしたものです。darkgray / darkslategray / dimgray /
             gray /
@@ -361,7 +361,7 @@
         </ul>
 
 
-        <h3>名前から想像と違う色</h3>
+        <h3 id="unexpected-colors">名前から想像と違う色</h3>
         <ul>
           <li><b>green は #008000</b> と暗めの緑で、明るい緑は <b>lime（#00ff00）</b> です。X11では <code>green</code> が
             <code>#00ff00</code>
@@ -372,7 +372,7 @@
         </ul>
 
 
-        <h3>このパレットの並び</h3>
+        <h3 id="palette-order">このパレットの並び</h3>
         <p>有彩色は色相を30°ごとのグループに分け、グループ内を暗い色から明るい色の順に並べています（明るさはHSLのL値）。灰色・黒・白は最後にまとめています。同じ系統でも、鮮やかな色は L
           値が中間になるため、見た目の明るさとは少し順序が前後します。</p>
       </section>
