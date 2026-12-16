@@ -343,6 +343,11 @@
     box.insertBefore(wrap, box.firstChild);             // 「Contents」の上
   }
 
+  // 目次を一番上までスクロールし直す（共有ボタンと Contents が見える位置）
+  function resetTocScroll(box) {
+    if (box.getClientRects().length) box.scrollTop = 0;
+  }
+
   function keepVisible(box, link) {
     if (!box.getClientRects().length) return;
     var b = box.getBoundingClientRect();
@@ -391,7 +396,15 @@
       }
       if (title) title.textContent = h2;
 
-      if (idx >= 0 && box) keepVisible(box, items[idx].link);
+      // 目次を追従させる。keepVisible は「現在地のリンクが見える最小限」しか動かさないので、
+      // 先頭に戻ったときは、リンクの上にある共有ボタン・Contents まで見えるよう一番上に戻す
+      if (box) {
+        if (idx < 0) resetTocScroll(box);
+        else {
+          if (idx === 0) resetTocScroll(box);
+          keepVisible(box, items[idx].link);
+        }
+      }
     }
 
     function onScroll() {
