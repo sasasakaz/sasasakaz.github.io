@@ -22,7 +22,9 @@
 
   --c-text: #333333;
   --c-text-sub: #666666;
+  --c-text-weak: #999999;
   --c-bg: #ffffff;
+  --c-bg-subtle: #f5f5f5;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol";
 }
@@ -196,9 +198,133 @@ h1 {
 }
 
 .author {
-  margin: 1.25rem 0 0;
+  margin: 0;
   font-size: 0.85em;
   color: var(--c-text-sub);
+}
+
+
+/* =====================================================================
+   下段: Author 行 + 共有ボタン（index-layout.js が #share に作る）
+   ・広い画面: Author と共有ボタンを横に並べて中央寄せ
+   ・狭い画面: 縦並び（左寄せ）
+   ・共有ボタンの見た目は page-common.css の共有ボタン（.layout-3col .share-*）と同じ
+   ===================================================================== */
+.site-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+
+@media (min-width: 721px) {
+  .site-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+  }
+}
+
+.share {
+  position: relative;       /* コピー結果の表示を、並びをずらさず下に出すため */
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.share:empty {
+  display: none;            /* JS が動かないときは出さない */
+}
+
+.share-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--c-text-weak);
+}
+
+.share-list {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* 普段は薄いグレー。色が付くのはホバー/フォーカスのときだけ */
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 0.3em;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--c-text-sub);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.share-btn svg {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ホバー/フォーカス: 文字色は --share-hover-fg → --share-hover → サイトの青 の順、背景は --share-hover-bg（なければ薄いグレー）。
+   X・LINE は背景をブランド色にして白抜きにする（index-layout.js の SHARE で指定） */
+@media (hover: hover) {
+  .share-btn:hover {
+    color: var(--share-hover-fg, var(--share-hover, var(--c-brand-light)));
+    background: var(--share-hover-bg, var(--c-bg-subtle));
+  }
+}
+
+.share-btn:focus-visible {
+  color: var(--share-hover-fg, var(--share-hover, var(--c-brand-light)));
+  background: var(--share-hover-bg, var(--c-bg-subtle));
+  outline: 2px solid var(--c-brand-light);
+  outline-offset: 2px;
+}
+
+/* URLコピー: 押したらリンクのアイコンをチェックに切り替える */
+.share-btn .icon-check {
+  display: none;
+}
+
+.share-btn.is-copied {
+  color: var(--c-brand-light);
+}
+
+.share-btn.is-copied .icon-link {
+  display: none;
+}
+
+.share-btn.is-copied .icon-check {
+  display: block;
+}
+
+.share-status {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--c-text-sub);
+}
+
+.share-status:empty {
+  display: none;
 }
 
 
