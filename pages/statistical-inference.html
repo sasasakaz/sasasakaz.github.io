@@ -12,7 +12,7 @@
   <!-- OGP -->
   <meta property="og:type" content="article">
   <meta property="article:published_time" content="2026-11-20">
-  <meta property="article:modified_time" content="2026-12-04">
+  <meta property="article:modified_time" content="2026-12-27">
   <meta property="og:title" content="統計的推測">
   <meta property="og:description" content="A/Bテストにおける平均の差を例に、検定、信頼区間、ベイズ推定など、統計的推測の基本的な考え方と方法を解説します。">
   <meta property="og:url" content="https://sasasakaz.github.io/pages/statistical-inference.html">
@@ -81,7 +81,7 @@
           <span class="meta-divider" aria-hidden="true">/</span>
           <span class="meta-item updated">
             <span class="meta-icon" aria-hidden="true">🔄</span>
-            <span class="meta-label">更新：</span><time datetime="2026-12-04">2026.12.04</time>
+            <span class="meta-label">更新：</span><time datetime="2026-12-27">2026.12.27</time>
           </span>
         </div>
 
@@ -803,7 +803,7 @@
 
       <ul>
         <li>事後平均: グラフ内のmeanの値は28円でした。</li>
-        <li>89%ETI: グラフ内の横棒両端の値は7〜48円でした。</li>
+        <li>89%ETI: グラフ内の横棒両端の値は8〜47円でした。</li>
       </ul>
       <details>
         <summary>信頼区間とETI</summary>
@@ -819,7 +819,7 @@
       </details>
 
 
-      <p>設定した確率モデルと事前分布を前提とすると、母平均の差の推定値すなわち効果の大きさは平均的には28円であること、そして母平均の差は89%の確率で7〜48円の範囲にあることを意味します。</p>
+      <p>設定した確率モデルと事前分布を前提とすると、母平均の差の推定値すなわち効果の大きさは平均的には28円であること、そして母平均の差は89%の確率で8〜47円の範囲にあることを意味します。</p>
       <p>ここまでであれば、得られる情報は検定・信頼区間とさほど変わりありません。ベイズ推定の特徴の一つは、<span
           class='inline-marker'>事後分布をもとにして関心のある指標の確率を直接計算できる</span>ことです。
       </p>
@@ -837,7 +837,7 @@
         <summary>ETIとの違い</summary>
         <ol>
           <li>ETIは事後分布のグラフの中央部分を取り出すため、ときには0を含むこともある。</li>
-          <li>例えば89%ETIが -3〜38円のように0を含んでいれば、片方の群の母平均がもう片方の群の母平均を上回る可能性が高いとはやや解釈しにくい。</li>
+          <li>例えば89%ETIが -2〜37円のように0を含んでいれば、片方の群の母平均がもう片方の群の母平均を上回る可能性が高いとはやや解釈しにくい。</li>
           <li>一方、差が0を上回る確率は事後分布全体のうち0より大きい領域を表す。</li>
           <li>そのため89%ETIが0を含んでいても、差が0を上回る確率が80%という推定結果もありえる。</li>
           <li>つまり、差が0を上回る（下回る）などの確率からは、ETIとは異なる視点の情報が得られる。</li>
