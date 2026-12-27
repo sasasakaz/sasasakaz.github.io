@@ -8,11 +8,11 @@
   <link rel="canonical" href="https://sasasakaz.github.io/pages/bayesian-means.html">
   <link rel="icon" href="/images/sasasakaz-icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/images/sasasakaz-icon.png">
-  <meta name="description" content="5群までの平均の差を簡単にベイズ推定し、HDIや分布をブラウザで可視化。Easy Bayesian Tool.">
+  <meta name="description" content="5群までの平均の差を簡単にベイズ推定し、信用区間(ETI)や分布をブラウザで可視化。Easy Bayesian Tool.">
   <!-- OGP -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Bayesian Comparison of Means">
-  <meta property="og:description" content="5群までの平均の差を簡単にベイズ推定し、HDIや分布をブラウザで可視化。Easy Bayesian Tool.">
+  <meta property="og:description" content="5群までの平均の差を簡単にベイズ推定し、信用区間(ETI)や分布をブラウザで可視化。Easy Bayesian Tool.">
   <meta property="og:url" content="https://sasasakaz.github.io/pages/bayesian-means.html">
   <meta property="og:site_name" content="sasasakaz">
   <meta property="og:locale" content="ja_JP">
@@ -268,7 +268,7 @@
               <p>各群の母平均（mu ミュー）について、観測データを踏まえた事後分布を表示します。母平均の推定の不確実性を視覚的に確認できます。</p>
               <ul>
                 <li>Mean: 各群の母平均の事後分布の平均値です。母平均を<strong>点</strong>で推定した値です。</li>
-                <li>94%HDI: 各群の母平均の<strong>区間推定</strong>です。下図各群の分布において、密度の高い部分から確率を合計して94%になる範囲を取ってきた両端の値です。
+                <li>89%ETI（等裾区間）: 各群の母平均の<strong>区間推定</strong>です。下図各群の分布において、下側と上側を5.5%ずつ除いた、中央の89%の範囲の両端の値です。
                 </li>
               </ul>
 
@@ -309,27 +309,27 @@
 
               <h3 id="plot-forest">Forest Plot</h3>
               <ul>
-                <li>4本の横棒がオレンジ線をまたいでいない（94%HDIが0を含まない）場合は、片方の群の母平均がもう片方の群の母平均を上回る（下回る）可能性が高いことを示しています。</li>
+                <li>4本の横棒がオレンジ線をまたいでいない（89%ETIが0を含まない）場合は、片方の群の母平均がもう片方の群の母平均を上回る（下回る）可能性が高いことを示しています。</li>
               </ul>
-              <p class="note-text">※横棒は、細い線が94%HDI、太い線が50%HDIです。</p>
+              <p class="note-text">※横棒は、細い線が89%ETI、太い線が50%ETIです。</p>
               <img id="forest-plot" class="plot" alt="2群間の平均値差のフォレストプロット">
 
 
 
               <h3 id="plot-diff">平均の差の事後分布</h3>
               <ul>
-                <li>ヒストグラムのオレンジ色の数値は、片方の群の母平均がもう片方の群の母平均を上回る（下回る）確率を表します。</li>
+                <li>グラフ内のオレンジ色の数値は、片方の群の母平均がもう片方の群の母平均を上回る（下回る）確率を表します。</li>
               </ul>
-              <p class="note-text">※横棒は94%HDIです。</p>
+              <p class="note-text">※横棒は89%ETIです。</p>
               <img id="differences-plot" class="plot" alt="群間差の事後分布">
 
               <details>
                 <summary>詳細数表</summary>
                 <ul>
-                  <li>Diffは、左の群の母平均から右の群の母平均を差し引いた値（元データと同じ単位）の事後分布の Mean と94%HDIです。</li>
+                  <li>Diffは、左の群の母平均から右の群の母平均を差し引いた値（元データと同じ単位）の事後分布の Mean と89%ETIです。</li>
                   <li>P(diff &lt; 0) は、左の群の母平均が右の群の母平均を下回る確率(%)です。P(diff &gt; 0) はその逆（上回る確率）で、合計は100%になります。</li>
                   <li>Relative（相対差）= (左の群の母平均 − 右の群の母平均) / 右の群の母平均（B - A なら A が基準）を、サンプルごとに計算した事後分布の Mean
-                    と94%HDIです。基準となる群の母平均が0に近いと値がブレやすく、負のときは解釈しにくくなります。</li>
+                    と89%ETIです。基準となる群の母平均が0に近いと値がブレやすく、負のときは解釈しにくくなります。</li>
                 </ul>
                 <div class="table-wrap">
                   <table id="diff-table" class="summary-table"></table>

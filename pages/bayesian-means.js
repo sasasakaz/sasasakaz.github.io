@@ -8,7 +8,7 @@
 // 結果欄は「収束診断」「全体動向」「群間の差」の3タブ（HTMLの .result-tabs）。切り替えは ToolCommon.createResultTabs() が担当し、
 // Clear のときは既定のタブ（data-default を付けたタブ。なければ先頭の収束診断）に戻す。
 // 収束診断の表（#mcse-ratios）は、目安（DIAGNOSTIC_LIMITS）を外れたセルに is-warn を付けて着色する。
-// 全体動向の表（#means-summary）は、サーバーの means_summary（各群の Sample Size・Observed Mean と、mu の事後分布の Mean・HDI）を表にする。
+// 全体動向の表（#means-summary）は、サーバーの means_summary（各群の Sample Size・Observed Mean と、mu の事後分布の Mean・89%ETI）を表にする。
 //   注記（#estimation-note）には、サーバーが返す chains・tune・draws から事後サンプル数を書く。
 // 群間の差タブの詳細表（#diff-table。<details>の中）は、サーバーの diff_summary（各ペアの差・P(diff)・相対差）を表にする。
 // =====================================================================
@@ -235,8 +235,8 @@ function renderResults(data) {
     ["observed_mean", "Observed Mean"],
     ["observed_std", "Observed Std"],
     ["mean", "Mean"],
-    ["hdi_3%", "HDI Lower"],
-    ["hdi_97%", "HDI Upper"]
+    ["eti_lb", "ETI Lower"],
+    ["eti_ub", "ETI Upper"]
   ]);
   // renderTable("diagnostics", data.diagnostics, [
   //   ["parameter", "パラメータ"],
@@ -251,8 +251,8 @@ function renderResults(data) {
     ["parameter", "パラメータ"],
     ["mean", "mean"],
     ["sd", "std"],
-    ["hdi_3%", "hdi_3%"],
-    ["hdi_97%", "hdi_97%"],
+    ["eti_lb", "eti89_lb"],
+    ["eti_ub", "eti89_ub"],
     ["mcse_mean", "mcse_mean"],
     ["ess_bulk", "ess_bulk", { warn: warnUnless(v => v >= DIAGNOSTIC_LIMITS.essMin) }],
     ["ess_tail", "ess_tail", { warn: warnUnless(v => v >= DIAGNOSTIC_LIMITS.essMin) }],
@@ -263,18 +263,18 @@ function renderResults(data) {
   renderTable("diff-table", data.diff_summary ?? [], [
     ["parameter", "Pair"],
     ["mean", "Diff Mean"],
-    ["hdi_3%", "Diff HDI Lower"],
-    ["hdi_97%", "Diff HDI Upper"],
+    ["eti_lb", "Diff ETI Lower"],
+    ["eti_ub", "Diff ETI Upper"],
     ["p_negative", "P(diff < 0) (%)"],
     ["p_positive", "P(diff > 0) (%)"],
     ["relative_mean", "Relative Mean (%)"],
-    ["relative_hdi_3%", "Relative HDI Lower (%)"],
-    ["relative_hdi_97%", "Relative HDI Upper (%)"]
+    ["relative_eti_lb", "Relative ETI Lower (%)"],
+    ["relative_eti_ub", "Relative ETI Upper (%)"]
   ]);
   // 古いサーバー（chains などなし）のときは注記を出さない
   if (data.chains && data.draws) {
     $("estimation-note").textContent =
-      `※ MeanとHDI は、${data.chains}チェーン × ${data.draws.toLocaleString()}回（tune ${data.tune.toLocaleString()}回は除く）＝ ` +
+      `※ Meanと89%ETI は、${data.chains}チェーン × ${data.draws.toLocaleString()}回（tune ${data.tune.toLocaleString()}回は除く）＝ ` +
       `${(data.chains * data.draws).toLocaleString()}個の事後サンプルから計算しています。` +
       `ただしMCMCのサンプルは互いに独立ではないため、実質的なサンプル数は「収束診断」タブの ess_bulkおよびess_tail で確認してください。`;
   }

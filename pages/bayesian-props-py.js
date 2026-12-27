@@ -7,11 +7,11 @@
 //    TOOL_COMMON_PY（共通部分）→ 下のコード の順に pyodide.runPython() で評価する。
 //  - 実行ボタンで bayesian-props.js が Python の run(denoms, numers, num_samples) を呼ぶと、
 //    各グラフのSVG文字列などを含むJSONが返り、JSが下記のidのdivに innerHTML で挿入する。
-//      posterior -> #summary-chart / hdis -> #summary-hdi
-//      table     -> #summary-table-container（各群の Sample Size・Events・観測比率・事後分布Beta(α, β)・Mean・SD・HDI）
+//      posterior -> #summary-chart / etis -> #summary-hdi
+//      table     -> #summary-table-container（各群の Sample Size・Events・観測比率・事後分布Beta(α, β)・Mean・SD・ETI）
 //      best_table -> #best-table（P(best)。<details>の中。3群以上のときだけ。2群は null）
 //      forest    -> #diff-hdi      / diffs -> #diff-chart（1枚ずつ .diff-plot で包む）
-//      diff_table -> #diff-table-container（各ペアの差の Mean・HDI・P(diff>0)・P(diff<0) と、相対差の Mean・HDI を1つの表に。<details>の中）
+//      diff_table -> #diff-table-container（各ペアの差の Mean・ETI・P(diff>0)・P(diff<0) と、相対差の Mean・ETI を1つの表に。<details>の中）
 //      num_samples -> #estimation-note（JSが文章化）
 //    hover はツールチップ用データ（bayesian-props.js の attachPosteriorHover が使用）。
 //  - 図の表示サイズは page-common.css とHTMLの <style>（各idのwidthと svg{width:100%}）で決まり、
@@ -32,24 +32,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PERCENTAGE_FACTOR = 100
-HDI_MAIN = 0.94
-HDI_INNER = 0.5
+CI_PROB = 0.89
+CI_INNER = 0.5
 FORECAST_COLOR = "#729fcf"
 ORANGE = "#ff8c00"
 
 
-def hdi(samples, level=HDI_MAIN):
-    """サンプルから最短区間（最高密度区間）を求める"""
-    s = np.sort(np.asarray(samples))
-    n = len(s)
-    n_in = max(int(np.ceil(level * n)), 1)
-    widths = s[n_in - 1:] - s[: n - n_in + 1]
-    k = int(np.argmin(widths))
-    return float(s[k]), float(s[k + n_in - 1])
+def eti(samples, level=CI_PROB):
+    """サンプルから等裾区間（下側と上側を同じ確率ずつ除いた区間）を求める"""
+    tail = (1 - level) / 2
+    lower, upper = np.quantile(samples, [tail, 1 - tail])
+    return float(lower), float(upper)
 
 
-def stats(samples, level=HDI_MAIN):
-    lower, upper = hdi(samples, level)
+def stats(samples, level=CI_PROB):
+    lower, upper = eti(samples, level)
     return {"mean": float(np.mean(samples)), "sd": float(np.std(samples, ddof=1)), "lower": lower, "upper": upper}
 
 
@@ -99,7 +96,7 @@ def plot_posterior(groups):
     return to_svg(fig), hover
 
 
-def plot_individual_hdis(groups):
+def plot_individual_etis(groups):
     all_vals = np.concatenate([g["samples"] for g in groups])
     xr = (all_vals.min() * 0.8, all_vals.max() * 1.1)
     n = len(groups)
@@ -138,8 +135,8 @@ def plot_forest(groups):
     style_axes(ax, grid_x=True, grid_color="#ebebeb", grid_width=0.6)
     for k, (a, b, d) in enumerate(pairs):
         m = float(np.mean(d))
-        lo, hi = hdi(d, HDI_MAIN)
-        ilo, ihi = hdi(d, HDI_INNER)
+        lo, hi = eti(d, CI_PROB)
+        ilo, ihi = eti(d, CI_INNER)
         ax.hlines(k, lo, hi, color=FORECAST_COLOR, linewidth=1.5, zorder=2)
         ax.hlines(k, ilo, ihi, color=FORECAST_COLOR, linewidth=3, zorder=2)
         ax.plot([m], [k], "o", markersize=4, markerfacecolor="white",
@@ -149,7 +146,7 @@ def plot_forest(groups):
     ax.set_ylim(len(pairs) - 0.5, -0.5)
     ax.set_yticks(range(len(pairs)))
     ax.set_yticklabels([f"diff {a} - {b}" for a, b, _ in pairs])
-    ax.set_title("Summary of Group Difference (94% HDI)")
+    ax.set_title("Summary of Group Difference (89% ETI)")
     fig.tight_layout()
     return to_svg(fig)
 
@@ -189,14 +186,14 @@ def group_table(groups, denoms, numers):
             for g, d, n in zip(groups, denoms, numers)]
     return html_table(
         ["Group", "Sample Size", "Events", "Observed (%)", "Posterior", "Mean (%)", "Std (points)",
-         "HDI Lower (%)", "HDI Upper (%)"],
+         "ETI Lower (%)", "ETI Upper (%)"],
         ["text", "int", "int", "f2", "text", "f2", "f2", "f2", "f2"], rows)
 
 
 def diff_table(groups):
     """各ペアの差と相対差を1つの表にまとめる（<details>の中に表示）。
     差（点・%ポイント）: 後ろの群 − 前の群。P(diff<0) は P(diff>0) の補数（ヒストグラムのオレンジ文字と同じ値）。
-    相対差（%）:（後ろの群 − 前の群）/ 前の群 を、サンプルごとに計算した事後分布の Mean と HDI（補助指標）"""
+    相対差（%）:（後ろの群 − 前の群）/ 前の群 を、サンプルごとに計算した事後分布の Mean と ETI（補助指標）"""
     rows = []
     for i in range(len(groups)):
         for j in range(i + 1, len(groups)):
@@ -208,9 +205,9 @@ def diff_table(groups):
                          s["mean"], s["lower"], s["upper"], PERCENTAGE_FACTOR - prob, prob,
                          rel["mean"], rel["lower"], rel["upper"]])
     return html_table(
-        ["Pair", "Diff Mean (points)", "Diff HDI Lower (points)", "Diff HDI Upper (points)",
+        ["Pair", "Diff Mean (points)", "Diff ETI Lower (points)", "Diff ETI Upper (points)",
          "P(diff < 0) (%)", "P(diff > 0) (%)", 
-         "Relative Mean (%)", "Relative HDI Lower (%)", "Relative HDI Upper (%)"],
+         "Relative Mean (%)", "Relative ETI Lower (%)", "Relative ETI Upper (%)"],
         ["text", "f2", "f2", "f2", "f2", "f2", "f2", "f2", "f2"], rows)
 
 
@@ -240,7 +237,7 @@ def run(denoms, numers, num_samples):
     return json.dumps({
         "posterior": posterior_svg,
         "hover": hover,
-        "hdis": plot_individual_hdis(groups),
+        "etis": plot_individual_etis(groups),
         "forest": plot_forest(groups),
         "diffs": plot_diff_histograms(groups),
         "table": group_table(groups, denoms, numers),
